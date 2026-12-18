@@ -1,0 +1,255 @@
+// DATABASE_SCHEMA.md is the source of truth. Constraints Prisma cannot express live in migration SQL.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              String       @id @db.Uuid
+  email           String       @unique @db.Citext
+  passwordHash    String       @map("password_hash")
+  displayName     String       @map("display_name") @db.VarChar(60)
+  avatarUrl       String?      @map("avatar_url")
+  emailVerifiedAt DateTime?    @map("email_verified_at") @db.Timestamptz
+  locale          String       @default("en")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz
+  sessions        Session[]
+  memberships     TripMember[]
+  tripsCreated    Trip[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+  userAgent String?   @map("user_agent")
+  ip        String?
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+enum TripStatus {
+  planning
+  confirmed
+  archived
+
+  @@map("trip_status")
+}
+
+enum ItineraryEditPolicy {
+  members
+  admins
+
+  @@map("itinerary_edit_policy")
+}
+
+enum MemberRole {
+  owner
+  admin
+  member
+
+  @@map("member_role")
+}
+
+enum MemberStatus {
+  active
+  left
+  removed
+
+  @@map("member_status")
+}
+
+enum InviteRole {
+  admin
+  member
+
+  @@map("invite_role")
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  revoked
+  expired
+
+  @@map("invitation_status")
+}
+
+model Trip {
+  id                  String              @id @db.Uuid
+  name                String              @db.VarChar(80)
+  description         String?
+  startDate           DateTime            @map("start_date") @db.Date
+  endDate             DateTime            @map("end_date") @db.Date
+  currency            String              @db.Char(3)
+  status              TripStatus          @default(planning)
+  itineraryEditPolicy ItineraryEditPolicy @default(members) @map("itinerary_edit_policy")
+  createdBy           String              @map("created_by") @db.Uuid
+  creator             User                @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  archivedAt          DateTime?           @map("archived_at") @db.Timestamptz
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  members             TripMember[]
+  invitations         TripInvitation[]
+  auditEvents         AuditEvent[]
+  destinations        Destination[]
+
+  @@index([status])
+  @@map("trips")
+}
+
+model TripMember {
+  id                 String           @id @db.Uuid
+  tripId             String           @map("trip_id") @db.Uuid
+  trip               Trip             @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  userId             String           @map("user_id") @db.Uuid
+  user               User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role               MemberRole
+  status             MemberStatus     @default(active)
+  joinedAt           DateTime         @default(now()) @map("joined_at") @db.Timestamptz
+  leftAt             DateTime?        @map("left_at") @db.Timestamptz
+  invitationsCreated TripInvitation[]
+  suggested          Destination[]    @relation("suggestedBy")
+  confirmed          Destination[]    @relation("confirmedBy")
+
+  @@unique([tripId, userId])
+  @@index([userId, status])
+  @@map("trip_members")
+}
+
+model TripInvitation {
+  id                String           @id @db.Uuid
+  tripId            String           @map("trip_id") @db.Uuid
+  trip              Trip             @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  tokenHash         String           @unique @map("token_hash") @db.Char(64)
+  createdByMemberId String           @map("created_by_member_id") @db.Uuid
+  createdBy         TripMember       @relation(fields: [createdByMemberId], references: [id], onDelete: Restrict)
+  email             String?          @db.Citext
+  roleOnJoin        InviteRole       @default(member) @map("role_on_join")
+  expiresAt         DateTime         @map("expires_at") @db.Timestamptz
+  maxUses           Int?             @map("max_uses")
+  useCount          Int              @default(0) @map("use_count")
+  status            InvitationStatus @default(pending)
+  revokedAt         DateTime?        @map("revoked_at") @db.Timestamptz
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([tripId, status])
+  @@map("trip_invitations")
+}
+
+/// Append-only (SECURITY.md §Audit).
+model AuditEvent {
+  id          String   @id @db.Uuid
+  tripId      String?  @map("trip_id") @db.Uuid
+  trip        Trip?    @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id") @db.Uuid
+  before      Json?
+  after       Json?
+  requestId   String   @map("request_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([tripId, createdAt])
+  @@map("audit_events")
+}
+
+enum PlaceProvider {
+  maptiler
+  manual
+
+  @@map("place_provider")
+}
+
+enum PlaceSource {
+  external_api
+  user_provided
+
+  @@map("place_source")
+}
+
+enum DestinationCategory {
+  accommodation
+  sightseeing
+  food
+  transport
+  activity
+  other
+
+  @@map("destination_category")
+}
+
+enum DestinationStatus {
+  suggested
+  shortlisted
+  confirmed
+  rejected
+
+  @@map("destination_status")
+}
+
+/// Shared geo reference, deduplicated per provider (partial unique index in SQL).
+model Place {
+  id              String        @id @db.Uuid
+  name            String
+  address         String?
+  latitude        Decimal       @db.Decimal(9, 6)
+  longitude       Decimal       @db.Decimal(9, 6)
+  provider        PlaceProvider
+  providerPlaceId String?       @map("provider_place_id")
+  source          PlaceSource
+  raw             Json?
+  fetchedAt       DateTime      @default(now()) @map("fetched_at") @db.Timestamptz
+  destinations    Destination[]
+
+  @@map("places")
+}
+
+model Destination {
+  id                  String              @id @db.Uuid
+  tripId              String              @map("trip_id") @db.Uuid
+  trip                Trip                @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  placeId             String              @map("place_id") @db.Uuid
+  place               Place               @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  title               String              @db.VarChar(120)
+  category            DestinationCategory
+  description         String?
+  estimatedCostMinor  BigInt?             @map("estimated_cost_minor")
+  currency            String?             @db.Char(3)
+  startDate           DateTime?           @map("start_date") @db.Date
+  endDate             DateTime?           @map("end_date") @db.Date
+  notes               String?
+  status              DestinationStatus   @default(suggested)
+  alternativeToId     String?             @map("alternative_to_id") @db.Uuid
+  alternativeTo       Destination?        @relation("alternatives", fields: [alternativeToId], references: [id], onDelete: Restrict)
+  alternatives        Destination[]       @relation("alternatives")
+  suggestedByMemberId String              @map("suggested_by_member_id") @db.Uuid
+  suggestedBy         TripMember          @relation("suggestedBy", fields: [suggestedByMemberId], references: [id], onDelete: Restrict)
+  confirmedByMemberId String?             @map("confirmed_by_member_id") @db.Uuid
+  confirmedBy         TripMember?         @relation("confirmedBy", fields: [confirmedByMemberId], references: [id], onDelete: Restrict)
+  confirmedAt         DateTime?           @map("confirmed_at") @db.Timestamptz
+  version             Int                 @default(1)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt           DateTime?           @map("deleted_at") @db.Timestamptz
+
+  @@index([tripId, status])
+  @@index([tripId, category])
+  @@map("destinations")
+}

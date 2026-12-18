@@ -1,0 +1,138 @@
+import 'maplibre-gl/dist/maplibre-gl.css';
+import * as maplibregl from 'maplibre-gl';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+
+// MAPS doc §Frontend map architecture: MapLibre wrapper, no business logic.
+export const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined;
+const STYLE = (key: string) => `https://api.maptiler.com/maps/streets-v2-light/style.json?key=${key}`;
+
+export type MapMarker = {
+  id: string;
+  lat: number;
+  lng: number;
+  label: string; // accessible name
+  render: (selected: boolean) => ReactNode;
+};
+
+type Props = {
+  markers: MapMarker[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onMapClick?: (lngLat: { lat: number; lng: number }) => void;
+  onMove?: (center: { lat: number; lng: number }) => void;
+  crosshair?: boolean;
+  className?: string;
+  onUnavailable?: () => void;
+};
+
+type Entry = { marker: maplibregl.Marker; root: Root; el: HTMLButtonElement; data: MapMarker };
+
+export function MapView({ markers, selectedId, onSelect, onMapClick, onMove, crosshair, className, onUnavailable }: Props) {
+  const container = useRef<HTMLDivElement>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  const entries = useRef(new Map<string, Entry>());
+  const handlers = useRef({ onSelect, onMapClick, onMove, onUnavailable });
+  handlers.current = { onSelect, onMapClick, onMove, onUnavailable };
+  const [ready, setReady] = useState(false);
+  const fitted = useRef(false);
+
+  useEffect(() => {
+    if (!container.current || !MAPTILER_KEY) return;
+    const m = new maplibregl.Map({
+      container: container.current,
+      style: STYLE(MAPTILER_KEY),
+      center: [10, 45],
+      zoom: 3,
+      attributionControl: { compact: true },
+      cooperativeGestures: false,
+    });
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    m.on('load', () => setReady(true));
+    m.on('click', (e) => handlers.current.onMapClick?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+    m.on('moveend', () => {
+      const c = m.getCenter();
+      handlers.current.onMove?.({ lat: c.lat, lng: c.lng });
+    });
+    let failed = 0;
+    m.on('error', () => {
+      // Repeated tile/style failures → tell the page to show the list-only fallback.
+      if (++failed === 3) handlers.current.onUnavailable?.();
+    });
+    map.current = m;
+    const all = entries.current;
+    return () => {
+      all.forEach((e) => setTimeout(() => e.root.unmount()));
+      all.clear();
+      m.remove();
+      map.current = null;
+    };
+  }, []);
+
+  // Sync markers (add / update / remove) without recreating the map.
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const seen = new Set<string>();
+    for (const data of markers) {
+      seen.add(data.id);
+      let e = entries.current.get(data.id);
+      if (!e) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'rv-marker';
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          handlers.current.onSelect(data.id);
+        });
+        const root = createRoot(el);
+        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([data.lng, data.lat]).addTo(m);
+        e = { marker, root, el, data };
+        entries.current.set(data.id, e);
+      }
+      e.data = data;
+      e.marker.setLngLat([data.lng, data.lat]);
+      e.el.setAttribute('aria-label', data.label);
+      e.el.setAttribute('aria-pressed', String(data.id === selectedId));
+      e.el.style.zIndex = data.id === selectedId ? '2' : '1';
+      e.root.render(data.render(data.id === selectedId));
+    }
+    for (const [id, e] of entries.current)
+      if (!seen.has(id)) {
+        e.marker.remove();
+        setTimeout(() => e.root.unmount());
+        entries.current.delete(id);
+      }
+    // First time we have places: frame them all.
+    if (!fitted.current && markers.length > 0 && ready) {
+      fitted.current = true;
+      if (markers.length === 1) m.jumpTo({ center: [markers[0]!.lng, markers[0]!.lat], zoom: 11 });
+      else {
+        const b = new maplibregl.LngLatBounds();
+        markers.forEach((p) => b.extend([p.lng, p.lat]));
+        m.fitBounds(b, { padding: 80, maxZoom: 12, duration: 0 });
+      }
+    }
+  }, [markers, selectedId, ready]);
+
+  // Fly to the selection.
+  useEffect(() => {
+    const e = selectedId ? entries.current.get(selectedId) : null;
+    if (e && map.current) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map.current.easeTo({ center: e.marker.getLngLat(), zoom: Math.max(map.current.getZoom(), 11), duration: reduce ? 0 : 600 });
+    }
+  }, [selectedId]);
+
+  useEffect(() => {
+    map.current?.getCanvas().style.setProperty('cursor', crosshair ? 'crosshair' : '');
+  }, [crosshair]);
+
+  if (!MAPTILER_KEY)
+    return (
+      <div className={`grid place-items-center bg-bg-subtle p-6 text-center text-text-muted ${className ?? ''}`}>
+        Map unavailable: no map key configured. The list still works.
+      </div>
+    );
+  return <div ref={container} className={className} role="region" aria-label="Map (supplementary — every place is also in the list)" />;
+}

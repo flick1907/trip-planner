@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+
+/* DESIGN_SYSTEM.md tokens — the only colour source; no hex in components. */
+:root {
+  --bg: #faf8f4;
+  --bg-subtle: #f3f0ea;
+  --surface: #ffffff;
+  --border: #e6e1d8;
+  --border-strong: #cfc8bb;
+  --text: #26292b;
+  --text-muted: #5e6468;
+  --text-faint: #80868a;
+  --primary: #5f7d6b; /* 4.53:1 with white — passes AA */
+  --primary-hover: #4f6b5b;
+  --primary-soft: #e4ece6;
+  --primary-fg: #ffffff;
+  --accent: #c98b5e;
+  --accent-soft: #f6e9de;
+  --success: #4c7a5a;
+  --warning: #b7791f;
+  --danger: #b3443c;
+  --info: #4b6a88;
+  --focus-ring: #3e5e4c;
+  --shadow-pop: 0 4px 16px rgba(38, 41, 43, 0.08);
+  /* Day colours (DESIGN_SYSTEM): always paired with a day number. */
+  --day-1: #5f7d6b;
+  --day-2: #c98b5e;
+  --day-3: #4b6a88;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-focus-ring: var(--focus-ring);
+  --shadow-pop: var(--shadow-pop);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  /* DESIGN_SYSTEM §Typography: Fraunces (H1/H2/display) + Inter, self-hosted (DECISIONS D-022). */
+  --font-serif: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-[15px] leading-6 text-text;
+  }
+  h1 {
+    @apply font-serif text-[30px] leading-[38px] font-semibold;
+  }
+  h2 {
+    @apply font-serif text-[22px] leading-[30px] font-semibold;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-focus-ring;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+/* Scroll reveal (features/landing/Reveal.tsx). Short, once, never blocks content. */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms),
+    transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+section[id] {
+  scroll-margin-top: 72px;
+}
+
+/* Map markers are real buttons (keyboard + screen reader reachable). */
+.rv-marker {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.rv-marker:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.maplibregl-ctrl-group {
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-pop) !important;
+  border: 1px solid var(--border);
+}
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
+}

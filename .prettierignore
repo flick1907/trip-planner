@@ -1,0 +1,5 @@
+docs
+**/generated
+**/migrations
+package-lock.json
+*.md
