@@ -16,7 +16,8 @@ const limiter = (
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    keyGenerator: (req) => (key ? key(ipKeyGenerator(req.ip ?? ''), req) : ipKeyGenerator(req.ip ?? '')),
+    keyGenerator: (req) =>
+      key ? key(ipKeyGenerator(req.ip ?? ''), req) : ipKeyGenerator(req.ip ?? ''),
     handler: (_req, _res, next) => next(new AppError('RATE_LIMITED', 'Too many requests')),
   });
 

@@ -2,6 +2,7 @@ import { Closing, Footer } from '@/features/landing/Closing';
 import { Features } from '@/features/landing/Features';
 import { Hero } from '@/features/landing/Hero';
 import { HowItWorks } from '@/features/landing/HowItWorks';
+import { Journey } from '@/features/landing/Journey';
 import { LandingNav } from '@/features/landing/LandingNav';
 import { ProductPreview } from '@/features/landing/ProductPreview';
 import { Reveal } from '@/features/landing/Reveal';
@@ -18,6 +19,7 @@ export function Landing() {
       <LandingNav />
       <main id="main">
         <Hero />
+        <Journey />
         <section
           id="product"
           aria-labelledby="product-title"

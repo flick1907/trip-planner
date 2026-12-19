@@ -11,7 +11,10 @@ const featureSchema = z.object({
 });
 const responseSchema = z.object({ features: z.array(z.unknown()) });
 
-export function maptilerProvider(apiKey: string, baseUrl = 'https://api.maptiler.com'): GeocodingProvider {
+export function maptilerProvider(
+  apiKey: string,
+  baseUrl = 'https://api.maptiler.com',
+): GeocodingProvider {
   return {
     name: 'maptiler',
     async search(q, { limit, near }) {

@@ -1,5 +1,6 @@
 import {
   can,
+  checkTripDates,
   type CreateTripInput,
   type TripWithMembership,
   type UpdateTripInput,
@@ -8,17 +9,28 @@ import type { TripStatus } from '../../generated/prisma/client.js';
 import type { Actor, TripActor } from '../../lib/actor.js';
 import { db } from '../../lib/db.js';
 import { fromIsoDate, isoDate, toMembershipDto, toTripDto } from '../../lib/dto.js';
+import { today } from '../../lib/clock.js';
 import { AppError } from '../../lib/errors.js';
 import { uuidv7 } from '../../lib/id.js';
 import { auditService } from '../audit/audit.service.js';
 import { assertTripWritable, membershipService } from '../membership/membership.service.js';
 import { tripsRepository as repo } from './trips.repository.js';
 
+/** D-027: one place that turns rule issues into a 400. */
+function assertDates(
+  v: { startDate: string; endDate: string },
+  changed?: { startDate?: boolean; endDate?: boolean },
+) {
+  const issues = checkTripDates(v, today(), changed);
+  if (issues.length) throw new AppError('VALIDATION_ERROR', issues[0]!.message, issues);
+}
+
 const forbid = () => new AppError('FORBIDDEN', 'You do not have permission to do that');
 
 export const tripsService = {
   /** Trip + owner membership in one transaction. Default budget is added with Phase 5. */
   async create(actor: Actor, input: CreateTripInput): Promise<TripWithMembership> {
+    assertDates(input);
     return db.$transaction(async (tx) => {
       const trip = await repo.create(
         {
@@ -68,10 +80,38 @@ export const tripsService = {
     // Re-check the merged range (a PATCH may send only one end).
     const start = input.startDate ?? isoDate(before.startDate);
     const end = input.endDate ?? isoDate(before.endDate);
-    if (end < start)
-      throw new AppError('VALIDATION_ERROR', 'End date must be on or after the start date', [
-        { path: 'endDate', message: 'End date must be on or after the start date' },
-      ]);
+    const changed = {
+      startDate: input.startDate !== undefined && input.startDate !== isoDate(before.startDate),
+      endDate: input.endDate !== undefined && input.endDate !== isoDate(before.endDate),
+    };
+    assertDates({ startDate: start, endDate: end }, changed);
+    // Shrinking the range must not strand planned stops or dated destinations.
+    if (changed.startDate || changed.endDate) {
+      const stranded = await repo.countOutsideRange(
+        before.id,
+        fromIsoDate(start),
+        fromIsoDate(end),
+      );
+      if (stranded.items || stranded.destinations)
+        throw new AppError('CONFLICT', 'Some plans fall outside the new dates', [
+          ...(stranded.items
+            ? [
+                {
+                  path: 'startDate',
+                  message: `${stranded.items} itinerary stop(s) are outside the new dates — move or remove them first`,
+                },
+              ]
+            : []),
+          ...(stranded.destinations
+            ? [
+                {
+                  path: 'startDate',
+                  message: `${stranded.destinations} destination(s) have dates outside the new range`,
+                },
+              ]
+            : []),
+        ]);
+    }
     // DB CHECK enforces the 90-day cap; surfaced as a 400 via mapping below.
     const after = await db
       .$transaction(async (tx) => {

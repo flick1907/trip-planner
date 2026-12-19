@@ -153,12 +153,16 @@ export function suggestTransfers(balances: Balance[]): Transfer[] {
 
 /** Currency minor-unit exponent (USD 2, JPY 0, KWD 3) from the platform's ISO 4217 data. */
 export const currencyExponent = (currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+    .maximumFractionDigits ?? 2;
 
 /** "12.5" → 1250 for EUR — string parsing, never parseFloat × 100. Returns null if invalid. */
 export function parseMoneyInput(input: string, currency: string): number | null {
   const exp = currencyExponent(currency);
-  const m = input.trim().replace(/[,\s]/g, '').match(/^(\d+)(?:\.(\d*))?$/);
+  const m = input
+    .trim()
+    .replace(/[,\s]/g, '')
+    .match(/^(\d+)(?:\.(\d*))?$/);
   if (!m || (m[2]?.length ?? 0) > exp) return null;
   const minor = Number(m[1]! + (m[2] ?? '').padEnd(exp, '0'));
   return Number.isSafeInteger(minor) && minor <= MAX_AMOUNT_MINOR ? minor : null;

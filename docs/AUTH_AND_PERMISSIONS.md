@@ -27,9 +27,10 @@ Middleware `tripContext(tripId)`: finds `TripMember(trip,user,status=active)`; a
 | Leave trip | ✓ | ✓ | after transfer |
 | Suggest destination / edit own | ✓ | ✓ | ✓ |
 | Edit/confirm others' destinations | | ✓ | ✓ |
-| Edit itinerary | per policy | ✓ | ✓ |
+| Edit itinerary | per policy (`members` policy ✓; `admins` policy: propose only, edit own proposals) | ✓ | ✓ |
 | Create poll | ✓ (configurable) | ✓ | ✓ |
 | Vote | ✓ | ✓ | ✓ |
+| Use AI Planner (D-028) | ✓ (own private thread, credit-limited) | ✓ | ✓ |
 | Close poll / record decision | creator (close only) | ✓ | ✓ |
 | Set budget total/categories | | ✓ | ✓ |
 | Own budget estimate | ✓ | ✓ | ✓ |

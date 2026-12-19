@@ -48,10 +48,32 @@ export const toDestinationDto = (d: RowWithPlace): Destination => ({
 });
 
 const notFound = () => new AppError('NOT_FOUND', 'Destination not found');
+/** D-027: a destination's dates must sit inside the trip. */
+function assertWithinTrip(
+  ctx: TripActor,
+  start: string | null | undefined,
+  end: string | null | undefined,
+) {
+  const s = isoDate(ctx.member.trip.startDate);
+  const e = isoDate(ctx.member.trip.endDate);
+  for (const [path, d] of [
+    ['startDate', start],
+    ['endDate', end],
+  ] as const)
+    if (d && (d < s || d > e))
+      throw new AppError('VALIDATION_ERROR', 'Dates must be within the trip', [
+        { path, message: `Pick a date between ${s} and ${e}` },
+      ]);
+}
 const forbid = () => new AppError('FORBIDDEN', 'You do not have permission to do that');
-const optDate = (s: string | null | undefined) => (s === undefined ? undefined : s === null ? null : fromIsoDate(s));
+const optDate = (s: string | null | undefined) =>
+  s === undefined ? undefined : s === null ? null : fromIsoDate(s);
 
-async function assertAlternative(ctx: TripActor, alternativeToId: string | null | undefined, selfId?: string) {
+async function assertAlternative(
+  ctx: TripActor,
+  alternativeToId: string | null | undefined,
+  selfId?: string,
+) {
   if (!alternativeToId) return;
   if (alternativeToId === selfId)
     throw new AppError('VALIDATION_ERROR', 'A destination cannot be an alternative to itself', [
@@ -66,6 +88,7 @@ async function assertAlternative(ctx: TripActor, alternativeToId: string | null 
 export const destinationsService = {
   async create(ctx: TripActor, input: CreateDestinationInput) {
     assertTripWritable(ctx);
+    assertWithinTrip(ctx, input.startDate, input.endDate);
     await assertAlternative(ctx, input.alternativeToId);
     return db.$transaction(async (tx) => {
       const placeId = await placesService.resolve(tx, input.place);
@@ -100,11 +123,22 @@ export const destinationsService = {
     });
   },
 
-  async list(ctx: TripActor, q: { status?: DestinationStatus; category?: DestinationCategory; cursor?: string; limit: number }) {
+  async list(
+    ctx: TripActor,
+    q: {
+      status?: DestinationStatus;
+      category?: DestinationCategory;
+      cursor?: string;
+      limit: number;
+    },
+  ) {
     const rows = await repo.list(ctx.member.tripId, q);
     const hasMore = rows.length > q.limit;
     const page = rows.slice(0, q.limit);
-    return { data: page.map(toDestinationDto), meta: { hasMore, ...(hasMore ? { nextCursor: page.at(-1)!.id } : {}) } };
+    return {
+      data: page.map(toDestinationDto),
+      meta: { hasMore, ...(hasMore ? { nextCursor: page.at(-1)!.id } : {}) },
+    };
   },
 
   async update(ctx: TripActor, id: string, input: UpdateDestinationInput) {
@@ -115,13 +149,20 @@ export const destinationsService = {
     if (!isAuthor && !can(ctx.member.role, 'destination.editAny')) throw forbid();
     // Only owner/admin may confirm or un-confirm (PRODUCT_SPEC §B).
     const touchesConfirmed =
-      input.status !== undefined && input.status !== current.status && (input.status === 'confirmed' || current.status === 'confirmed');
+      input.status !== undefined &&
+      input.status !== current.status &&
+      (input.status === 'confirmed' || current.status === 'confirmed');
     if (touchesConfirmed && !can(ctx.member.role, 'destination.confirm'))
       throw new AppError('FORBIDDEN', 'Only an organiser can confirm a destination');
     await assertAlternative(ctx, input.alternativeToId, id);
 
-    const start = input.startDate === undefined ? current.startDate && isoDate(current.startDate) : input.startDate;
-    const end = input.endDate === undefined ? current.endDate && isoDate(current.endDate) : input.endDate;
+    const start =
+      input.startDate === undefined
+        ? current.startDate && isoDate(current.startDate)
+        : input.startDate;
+    const end =
+      input.endDate === undefined ? current.endDate && isoDate(current.endDate) : input.endDate;
+    assertWithinTrip(ctx, start, end);
     if (start && end && end < start)
       throw new AppError('VALIDATION_ERROR', 'End date must be on or after the start date', [
         { path: 'endDate', message: 'End date must be on or after the start date' },
@@ -151,7 +192,9 @@ export const destinationsService = {
       const after = await repo.findInTrip(ctx.member.tripId, id, tx);
       if (!after) throw notFound();
       if (!ok)
-        throw new AppError('VERSION_CONFLICT', 'Someone else changed this destination', { current: toDestinationDto(after) });
+        throw new AppError('VERSION_CONFLICT', 'Someone else changed this destination', {
+          current: toDestinationDto(after),
+        });
       const dto = toDestinationDto(after);
       await auditService.record(tx, ctx, {
         tripId: ctx.member.tripId,
@@ -169,10 +212,17 @@ export const destinationsService = {
     assertTripWritable(ctx);
     const current = await repo.findInTrip(ctx.member.tripId, id);
     if (!current) throw notFound();
-    if (current.suggestedByMemberId !== ctx.member.id && !can(ctx.member.role, 'destination.editAny')) throw forbid();
+    if (
+      current.suggestedByMemberId !== ctx.member.id &&
+      !can(ctx.member.role, 'destination.editAny')
+    )
+      throw forbid();
     // TODO(Phase 4): block when the destination is an option in an open poll (API spec).
     await db.$transaction(async (tx) => {
-      await tx.destination.update({ where: { id, tripId: ctx.member.tripId }, data: { deletedAt: new Date() } });
+      await tx.destination.update({
+        where: { id, tripId: ctx.member.tripId },
+        data: { deletedAt: new Date() },
+      });
       await auditService.record(tx, ctx, {
         tripId: ctx.member.tripId,
         action: 'destination.delete',

@@ -26,6 +26,11 @@
   --day-1: #5f7d6b;
   --day-2: #c98b5e;
   --day-3: #4b6a88;
+  /* Depth + ink (D-030 visual refresh): layered shadows and a deep tone for immersive sections. */
+  --ink: #16211c;
+  --ink-soft: #24332b;
+  --shadow-card: 0 1px 2px rgba(22, 33, 28, 0.04), 0 8px 24px -12px rgba(22, 33, 28, 0.18);
+  --shadow-lift: 0 2px 4px rgba(22, 33, 28, 0.05), 0 24px 48px -20px rgba(22, 33, 28, 0.35);
 }
 
 @theme inline {
@@ -49,6 +54,10 @@
   --color-info: var(--info);
   --color-focus-ring: var(--focus-ring);
   --shadow-pop: var(--shadow-pop);
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -128,4 +137,37 @@ section[id] {
 }
 .maplibregl-ctrl-attrib {
   font-size: 11px;
+}
+
+/* Shimmer placeholder (components/motion.tsx). */
+.rv-shimmer {
+  background: linear-gradient(100deg, var(--bg-subtle) 30%, #fbfaf7 50%, var(--bg-subtle) 70%);
+  background-size: 200% 100%;
+  animation: rv-shimmer 1.4s linear infinite;
+}
+@keyframes rv-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+/* Fine film grain over immersive dark sections (pure CSS, no image request). */
+.rv-grain {
+  position: relative;
+  isolation: isolate;
+}
+.rv-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+}
+.rv-scrollbar-none {
+  scrollbar-width: none;
+}
+.rv-scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

@@ -16,7 +16,8 @@ export function createMapsService(provider: GeocodingProvider | null, now = () =
   const cache = new Map<string, { at: number; results: PlaceResult[] }>();
   let failures = 0;
   let openUntil = 0;
-  const unavailable = () => new AppError('PROVIDER_UNAVAILABLE', 'Place search is unavailable right now');
+  const unavailable = () =>
+    new AppError('PROVIDER_UNAVAILABLE', 'Place search is unavailable right now');
 
   async function call(fn: () => Promise<PlaceResult[]>) {
     if (now() < openUntil) throw unavailable();
@@ -29,7 +30,10 @@ export function createMapsService(provider: GeocodingProvider | null, now = () =
         const retryable = err instanceof ProviderError && err.retryable;
         if (retryable && attempt < 2) continue;
         if (++failures >= BREAKER_THRESHOLD) openUntil = now() + BREAKER_OPEN_MS;
-        logger.warn({ err: (err as Error).message, provider: provider?.name, failures }, 'geocoding failed');
+        logger.warn(
+          { err: (err as Error).message, provider: provider?.name, failures },
+          'geocoding failed',
+        );
         throw unavailable();
       }
     }

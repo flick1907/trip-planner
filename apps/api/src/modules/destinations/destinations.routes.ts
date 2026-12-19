@@ -2,7 +2,11 @@ import { Router } from 'express';
 import { uuidParam, validateBody } from '../../middleware/validate.js';
 import { validateQuery } from '../../middleware/validateQuery.js';
 import { destinationsController as c } from './destinations.controller.js';
-import { createDestinationSchema, listDestinationsQuerySchema, updateDestinationSchema } from './destinations.schemas.js';
+import {
+  createDestinationSchema,
+  listDestinationsQuerySchema,
+  updateDestinationSchema,
+} from './destinations.schemas.js';
 
 /** Mounted under /trips/:tripId after authenticate + tripContext. */
 export const destinationsRouter = Router({ mergeParams: true });

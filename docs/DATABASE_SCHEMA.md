@@ -59,6 +59,7 @@ Purpose: geographic reference, deduplicated per provider. `id`, `name`, `address
 
 ### ItineraryItem
 `id`, `day_id FK`, `trip_id` (denormalised, for isolation queries), `destination_id FK?`, `place_id FK?`, `title`, `start_time time?`, `end_time time?`, `duration_minutes int?`, `position text` (fractional index, e.g. LexoRank), `estimated_cost_minor bigint?`, `include_in_budget bool default true`, `status enum(proposed,planned)`, `notes?`, `version int default 1`, `created_by_member_id`, `updated_by_member_id`, `deleted_at?`. UNIQUE(day_id, position) DEFERRABLE. CHECK end_time > start_time when both set. Index (day_id,position), (trip_id).
+Implementation notes (migration `20261219030000_itinerary`): `start_time`/`end_time` stored as `varchar(5)` `HH:MM` with a CHECK (Prisma maps `time` to a full timestamp); `position` is `text COLLATE "C"`; the day/position uniqueness is a **partial unique index** `WHERE deleted_at IS NULL` (soft-deleted rows keep their key) rather than a deferrable constraint — moves update one row so deferral is unnecessary; composite FK `(day_id, trip_id) → itinerary_days(id, trip_id)` guarantees item/day trip agreement; item amounts use the trip currency (no item `currency` column, OPEN Q3).
 Travel legs are **not stored**; they are computed/cached in `RouteCache`.
 
 ### RouteCache
@@ -74,7 +75,11 @@ Travel legs are **not stored**; they are computed/cached in `RouteCache`.
 `id`, `poll_id`, `option_id`, `user_id`, `cast_at`, `changed_at?`. **UNIQUE(poll_id,user_id)** prevents duplicates. Composite FK (option_id,poll_id)→PollOption(id,poll_id) guarantees option belongs to poll (PollOption has UNIQUE(id,poll_id)). Voter must be active member (service + trigger-free check in tx).
 
 ### Decision
+_Implementation (Phase 4):_ votes reference (option_id, poll_id) via a composite FK so a vote can't point at another poll's option; decisions likewise reference (chosen_option_id, poll_id); `polls.closed_at` records lazy deadline closure.
 `id`, `poll_id UNIQUE`, `trip_id`, `chosen_option_id`, `decided_by_member_id`, `decided_at`, `rationale?`. Only owner/admin. Provenance = confirmed.
+
+### AssistantMessage (D-028)
+`assistant_messages`: id, trip_id → trips, user_id → users, role (`user`|`assistant`), content (CHECK length 1..8000), suggestions jsonb null, created_at. Index (user_id, created_at) for credit counting; (trip_id, user_id, created_at) for the thread. Private to the user; deleted with the trip.
 
 ### Budget / BudgetCategory / MemberBudgetEstimate
 Budget: `id`, `trip_id UNIQUE`, `total_minor bigint?`, `currency`. BudgetCategory: `id`, `budget_id`, `category enum(accommodation,transport,activities,food,other)`, `planned_minor bigint` ; UNIQUE(budget_id,category). MemberBudgetEstimate: `id`, `trip_id`, `member_id`, `max_total_minor bigint`, `note?`; UNIQUE(trip_id,member_id). CHECKs ≥ 0. Planned spend is calculated, never stored.

@@ -2,6 +2,10 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './pages/AppShell';
 import { LoginPage, SignupPage } from './pages/AuthPages';
 import { CreateTripPage } from './pages/CreateTripPage';
+import { DecisionsPage } from './pages/DecisionsPage';
+import { DiscoverPage } from './pages/DiscoverPage';
+import { ExplorePage } from './pages/ExplorePage';
+import { ItineraryPage } from './pages/ItineraryPage';
 import { JoinPage } from './pages/JoinPage';
 import { Landing } from './pages/Landing';
 import { MembersPage } from './pages/MembersPage';
@@ -22,10 +26,14 @@ export function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/trips" element={<TripsPage />} />
+          <Route path="/explore" element={<ExplorePage />} />
           <Route path="/trips/new" element={<CreateTripPage />} />
           <Route path="/trips/:tripId" element={<TripLayout />}>
             <Route index element={<Navigate to="overview" replace />} />
             <Route path="overview" element={<TripOverview />} />
+            <Route path="decisions" element={<DecisionsPage />} />
+            <Route path="itinerary" element={<ItineraryPage />} />
+            <Route path="discover" element={<DiscoverPage />} />
             <Route path="members" element={<MembersPage />} />
           </Route>
         </Route>

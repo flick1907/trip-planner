@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 
 // MAPS doc §Frontend map architecture: MapLibre wrapper, no business logic.
 export const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined;
-const STYLE = (key: string) => `https://api.maptiler.com/maps/streets-v2-light/style.json?key=${key}`;
+const STYLE = (key: string) => `https://api.maptiler.com/maps/streets-v2/style.json?key=${key}`;
 
 export type MapMarker = {
   id: string;
@@ -28,12 +28,23 @@ type Props = {
 
 type Entry = { marker: maplibregl.Marker; root: Root; el: HTMLButtonElement; data: MapMarker };
 
-export function MapView({ markers, selectedId, onSelect, onMapClick, onMove, crosshair, className, onUnavailable }: Props) {
+export function MapView({
+  markers,
+  selectedId,
+  onSelect,
+  onMapClick,
+  onMove,
+  crosshair,
+  className,
+  onUnavailable,
+}: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const entries = useRef(new Map<string, Entry>());
   const handlers = useRef({ onSelect, onMapClick, onMove, onUnavailable });
-  handlers.current = { onSelect, onMapClick, onMove, onUnavailable };
+  useEffect(() => {
+    handlers.current = { onSelect, onMapClick, onMove, onUnavailable };
+  });
   const [ready, setReady] = useState(false);
   const fitted = useRef(false);
 
@@ -59,11 +70,15 @@ export function MapView({ markers, selectedId, onSelect, onMapClick, onMove, cro
       // Repeated tile/style failures → tell the page to show the list-only fallback.
       if (++failed === 3) handlers.current.onUnavailable?.();
     });
+    // Container size changes with layout (sticky panel, breakpoints): keep the canvas filling it.
+    const ro = new ResizeObserver(() => m.resize());
+    ro.observe(container.current);
     map.current = m;
     const all = entries.current;
     return () => {
       all.forEach((e) => setTimeout(() => e.root.unmount()));
       all.clear();
+      ro.disconnect();
       m.remove();
       map.current = null;
     };
@@ -86,7 +101,9 @@ export function MapView({ markers, selectedId, onSelect, onMapClick, onMove, cro
           handlers.current.onSelect(data.id);
         });
         const root = createRoot(el);
-        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([data.lng, data.lat]).addTo(m);
+        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat([data.lng, data.lat])
+          .addTo(m);
         e = { marker, root, el, data };
         entries.current.set(data.id, e);
       }
@@ -120,7 +137,11 @@ export function MapView({ markers, selectedId, onSelect, onMapClick, onMove, cro
     const e = selectedId ? entries.current.get(selectedId) : null;
     if (e && map.current) {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      map.current.easeTo({ center: e.marker.getLngLat(), zoom: Math.max(map.current.getZoom(), 11), duration: reduce ? 0 : 600 });
+      map.current.easeTo({
+        center: e.marker.getLngLat(),
+        zoom: Math.max(map.current.getZoom(), 11),
+        duration: reduce ? 0 : 600,
+      });
     }
   }, [selectedId]);
 
@@ -130,9 +151,18 @@ export function MapView({ markers, selectedId, onSelect, onMapClick, onMove, cro
 
   if (!MAPTILER_KEY)
     return (
-      <div className={`grid place-items-center bg-bg-subtle p-6 text-center text-text-muted ${className ?? ''}`}>
+      <div
+        className={`grid place-items-center bg-bg-subtle p-6 text-center text-text-muted ${className ?? ''}`}
+      >
         Map unavailable: no map key configured. The list still works.
       </div>
     );
-  return <div ref={container} className={className} role="region" aria-label="Map (supplementary — every place is also in the list)" />;
+  return (
+    <div
+      ref={container}
+      className={className}
+      role="region"
+      aria-label="Map (supplementary — every place is also in the list)"
+    />
+  );
 }

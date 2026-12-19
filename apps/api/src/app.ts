@@ -11,6 +11,8 @@ import { globalLimiter } from './middleware/rateLimit.js';
 import { requestId } from './middleware/requestId.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { invitationsRouter } from './modules/membership/membership.routes.js';
+import { insightsRouter } from './modules/insights/insights.routes.js';
+import { recommendationsRouter } from './modules/recommendations/recommendations.routes.js';
 import { placesRouter } from './modules/places/places.routes.js';
 import { tripsRouter } from './modules/trips/trips.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
@@ -38,6 +40,8 @@ export function createApp() {
   v1.use('/trips', tripsRouter);
   v1.use('/invitations', invitationsRouter);
   v1.use('/places', placesRouter);
+  v1.use('/insights', insightsRouter);
+  v1.use('/recommendations', recommendationsRouter);
   v1.use(usersRouter);
   app.use('/api/v1', v1);
 

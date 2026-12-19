@@ -1,5 +1,6 @@
 import { Users } from 'lucide-react';
-import { NavLink, Outlet, useParams } from 'react-router';
+import { motion } from 'motion/react';
+import { NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState, Loading } from '@/components/ui/states';
 import { useTrip } from '@/features/trips/api';
@@ -10,12 +11,16 @@ import { cn } from '@/lib/utils';
 // Only tabs whose features exist are shown; the rest arrive with their phases.
 const tabs = [
   { to: 'overview', label: 'Overview' },
+  { to: 'discover', label: 'Discover' },
+  { to: 'decisions', label: 'Decisions' },
+  { to: 'itinerary', label: 'Itinerary' },
   { to: 'members', label: 'Members' },
 ];
 
 export function TripLayout() {
   const { tripId = '' } = useParams();
   const { data, isPending, error, refetch } = useTrip(tripId);
+  const { pathname } = useLocation();
   if (isPending) return <Loading />;
   if (error)
     return error instanceof ApiError && error.status === 404 ? (
@@ -52,19 +57,35 @@ export function TripLayout() {
               to={t.to}
               className={({ isActive }) =>
                 cn(
-                  '-mb-px border-b-2 px-3 py-2 text-[15px] min-h-11 md:min-h-0 inline-flex items-center',
-                  isActive
-                    ? 'border-primary font-medium text-primary'
-                    : 'border-transparent text-text-muted hover:text-text',
+                  'relative px-3 py-2 text-[15px] min-h-11 md:min-h-0 inline-flex items-center transition-colors',
+                  isActive ? 'font-medium text-primary' : 'text-text-muted hover:text-text',
                 )
               }
             >
-              {t.label}
+              {({ isActive }) => (
+                <>
+                  {t.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId="trip-tab-underline"
+                      className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
+                      transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                    />
+                  )}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
       </header>
-      <Outlet context={data} />
+      <motion.div
+        key={pathname}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <Outlet context={data} />
+      </motion.div>
     </div>
   );
 }

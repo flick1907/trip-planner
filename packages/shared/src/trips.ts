@@ -24,11 +24,12 @@ const dayDiff = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_4
 function checkRange(v: { startDate?: string; endDate?: string }, ctx: z.RefinementCtx) {
   if (!v.startDate || !v.endDate) return;
   const d = dayDiff(v.startDate, v.endDate);
-  if (d < 0)
+  // D-027: at least one night (end strictly after start). Past/horizon rules need a clock: see rules.ts.
+  if (d < 1)
     ctx.addIssue({
       code: 'custom',
       path: ['endDate'],
-      message: 'End date must be on or after the start date',
+      message: 'End date must be after the start date',
     });
   else if (d > MAX_TRIP_DAYS)
     ctx.addIssue({

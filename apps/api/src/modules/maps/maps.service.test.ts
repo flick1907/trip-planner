@@ -20,7 +20,12 @@ beforeAll(async () => {
     res.end(
       JSON.stringify({
         features: [
-          { id: 'poi.1', text: 'Seceda', place_name: 'Seceda, Ortisei, Italy', center: [11.7225, 46.6008] },
+          {
+            id: 'poi.1',
+            text: 'Seceda',
+            place_name: 'Seceda, Ortisei, Italy',
+            center: [11.7225, 46.6008],
+          },
           { id: 'bad', text: 'Broken', center: [999, 1] }, // dropped, not guessed
         ],
       }),
@@ -37,7 +42,14 @@ describe('maps service', () => {
   it('maps provider features to PlaceResult and drops malformed ones', async () => {
     mode = 'ok';
     expect(await fresh().search('seceda', 5)).toEqual([
-      { provider: 'maptiler', providerPlaceId: 'poi.1', name: 'Seceda', address: 'Seceda, Ortisei, Italy', latitude: 46.6008, longitude: 11.7225 },
+      {
+        provider: 'maptiler',
+        providerPlaceId: 'poi.1',
+        name: 'Seceda',
+        address: 'Seceda, Ortisei, Italy',
+        latitude: 46.6008,
+        longitude: 11.7225,
+      },
     ]);
   });
 
@@ -57,17 +69,23 @@ describe('maps service', () => {
 
   it.each(['500', '429', 'malformed'] as const)('%s → PROVIDER_UNAVAILABLE', async (m) => {
     mode = m;
-    await expect(fresh().search('x-' + m, 5)).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
+    await expect(fresh().search('x-' + m, 5)).rejects.toMatchObject({
+      code: 'PROVIDER_UNAVAILABLE',
+    });
   });
 
   it('retries a 5xx once but not a 429', async () => {
     mode = '500';
     hits = 0;
-    await fresh().search('retry-500', 5).catch(() => {});
+    await fresh()
+      .search('retry-500', 5)
+      .catch(() => {});
     expect(hits).toBe(2);
     mode = '429';
     hits = 0;
-    await fresh().search('retry-429', 5).catch(() => {});
+    await fresh()
+      .search('retry-429', 5)
+      .catch(() => {});
     expect(hits).toBe(1);
   });
 
@@ -90,6 +108,8 @@ describe('maps service', () => {
   }, 15_000);
 
   it('no key configured → unavailable', async () => {
-    await expect(createMapsService(null).search('x', 5)).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
+    await expect(createMapsService(null).search('x', 5)).rejects.toMatchObject({
+      code: 'PROVIDER_UNAVAILABLE',
+    });
   });
 });

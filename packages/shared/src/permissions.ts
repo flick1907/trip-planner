@@ -16,7 +16,15 @@ export const PERMISSIONS = {
   'member.removeAdmin': ['owner'],
   'destination.editAny': ['admin', 'owner'],
   'destination.confirm': ['admin', 'owner'],
+  /** Edit the itinerary directly when the trip's itineraryEditPolicy is `admins`. */
+  'itinerary.editRestricted': ['admin', 'owner'],
+  /** Close/cancel any poll and record decisions (creators may close/cancel their own). */
+  'poll.manage': ['admin', 'owner'],
 } as const satisfies Record<string, readonly MemberRole[]>;
+
+/** AUTH_AND_PERMISSIONS §Itinerary: policy `members` → any member; `admins` → organisers, members only propose. */
+export const canEditItinerary = (role: MemberRole, policy: 'members' | 'admins') =>
+  policy === 'members' || can(role, 'itinerary.editRestricted');
 
 export type Action = keyof typeof PERMISSIONS;
 

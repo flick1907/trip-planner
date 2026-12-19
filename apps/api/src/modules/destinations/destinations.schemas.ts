@@ -1,1 +1,5 @@
-export { createDestinationSchema, listDestinationsQuerySchema, updateDestinationSchema } from '@rendezvous/shared';
+export {
+  createDestinationSchema,
+  listDestinationsQuerySchema,
+  updateDestinationSchema,
+} from '@rendezvous/shared';

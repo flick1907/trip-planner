@@ -3,7 +3,14 @@ import { z } from 'zod';
 // DATABASE_SCHEMA §Place/§Destination, API_SPECIFICATION §Places & destinations
 export const placeProvider = z.enum(['maptiler', 'manual']);
 export const placeSource = z.enum(['external_api', 'user_provided']);
-export const destinationCategory = z.enum(['accommodation', 'sightseeing', 'food', 'transport', 'activity', 'other']);
+export const destinationCategory = z.enum([
+  'accommodation',
+  'sightseeing',
+  'food',
+  'transport',
+  'activity',
+  'other',
+]);
 export const destinationStatus = z.enum(['suggested', 'shortlisted', 'confirmed', 'rejected']);
 export type DestinationCategory = z.infer<typeof destinationCategory>;
 export type DestinationStatus = z.infer<typeof destinationStatus>;

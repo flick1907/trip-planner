@@ -9,19 +9,21 @@ datasource db {
 }
 
 model User {
-  id              String       @id @db.Uuid
-  email           String       @unique @db.Citext
-  passwordHash    String       @map("password_hash")
-  displayName     String       @map("display_name") @db.VarChar(60)
-  avatarUrl       String?      @map("avatar_url")
-  emailVerifiedAt DateTime?    @map("email_verified_at") @db.Timestamptz
-  locale          String       @default("en")
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt       DateTime?    @map("deleted_at") @db.Timestamptz
-  sessions        Session[]
-  memberships     TripMember[]
-  tripsCreated    Trip[]
+  id                String             @id @db.Uuid
+  email             String             @unique @db.Citext
+  passwordHash      String             @map("password_hash")
+  displayName       String             @map("display_name") @db.VarChar(60)
+  avatarUrl         String?            @map("avatar_url")
+  emailVerifiedAt   DateTime?          @map("email_verified_at") @db.Timestamptz
+  locale            String             @default("en")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt         DateTime?          @map("deleted_at") @db.Timestamptz
+  sessions          Session[]
+  memberships       TripMember[]
+  tripsCreated      Trip[]
+  votes             Vote[]
+  assistantMessages AssistantMessage[]
 
   @@map("users")
 }
@@ -108,6 +110,11 @@ model Trip {
   invitations         TripInvitation[]
   auditEvents         AuditEvent[]
   destinations        Destination[]
+  itineraryDays       ItineraryDay[]
+  itineraryItems      ItineraryItem[]
+  polls               Poll[]
+  decisions           Decision[]
+  assistantMessages   AssistantMessage[]
 
   @@index([status])
   @@map("trips")
@@ -126,6 +133,10 @@ model TripMember {
   invitationsCreated TripInvitation[]
   suggested          Destination[]    @relation("suggestedBy")
   confirmed          Destination[]    @relation("confirmedBy")
+  itemsCreated       ItineraryItem[]  @relation("itemCreatedBy")
+  itemsUpdated       ItineraryItem[]  @relation("itemUpdatedBy")
+  pollsCreated       Poll[]
+  decisionsMade      Decision[]
 
   @@unique([tripId, userId])
   @@index([userId, status])
@@ -206,17 +217,18 @@ enum DestinationStatus {
 
 /// Shared geo reference, deduplicated per provider (partial unique index in SQL).
 model Place {
-  id              String        @id @db.Uuid
+  id              String          @id @db.Uuid
   name            String
   address         String?
-  latitude        Decimal       @db.Decimal(9, 6)
-  longitude       Decimal       @db.Decimal(9, 6)
+  latitude        Decimal         @db.Decimal(9, 6)
+  longitude       Decimal         @db.Decimal(9, 6)
   provider        PlaceProvider
-  providerPlaceId String?       @map("provider_place_id")
+  providerPlaceId String?         @map("provider_place_id")
   source          PlaceSource
   raw             Json?
-  fetchedAt       DateTime      @default(now()) @map("fetched_at") @db.Timestamptz
+  fetchedAt       DateTime        @default(now()) @map("fetched_at") @db.Timestamptz
   destinations    Destination[]
+  itineraryItems  ItineraryItem[]
 
   @@map("places")
 }
@@ -239,6 +251,8 @@ model Destination {
   alternativeToId     String?             @map("alternative_to_id") @db.Uuid
   alternativeTo       Destination?        @relation("alternatives", fields: [alternativeToId], references: [id], onDelete: Restrict)
   alternatives        Destination[]       @relation("alternatives")
+  itineraryItems      ItineraryItem[]
+  pollOptions         PollOption[]
   suggestedByMemberId String              @map("suggested_by_member_id") @db.Uuid
   suggestedBy         TripMember          @relation("suggestedBy", fields: [suggestedByMemberId], references: [id], onDelete: Restrict)
   confirmedByMemberId String?             @map("confirmed_by_member_id") @db.Uuid
@@ -252,4 +266,179 @@ model Destination {
   @@index([tripId, status])
   @@index([tripId, category])
   @@map("destinations")
+}
+
+enum ItineraryItemStatus {
+  proposed
+  planned
+
+  @@map("itinerary_item_status")
+}
+
+model ItineraryDay {
+  id        String          @id @db.Uuid
+  tripId    String          @map("trip_id") @db.Uuid
+  trip      Trip            @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  date      DateTime        @db.Date
+  dayNumber Int             @map("day_number")
+  notes     String?
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  items     ItineraryItem[]
+
+  @@unique([tripId, date])
+  @@map("itinerary_days")
+}
+
+model ItineraryItem {
+  id                 String              @id @db.Uuid
+  dayId              String              @map("day_id") @db.Uuid
+  day                ItineraryDay        @relation(fields: [dayId], references: [id], onDelete: Restrict)
+  tripId             String              @map("trip_id") @db.Uuid
+  trip               Trip                @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  destinationId      String?             @map("destination_id") @db.Uuid
+  destination        Destination?        @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  placeId            String?             @map("place_id") @db.Uuid
+  place              Place?              @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  title              String              @db.VarChar(120)
+  /// "HH:MM" local time at the destination; stored as text (Prisma maps `time` to a full DateTime).
+  startTime          String?             @map("start_time") @db.VarChar(5)
+  endTime            String?             @map("end_time") @db.VarChar(5)
+  durationMinutes    Int?                @map("duration_minutes")
+  /// Fractional index (keyBetween); column collation is "C" (set in migration).
+  position           String
+  estimatedCostMinor BigInt?             @map("estimated_cost_minor")
+  includeInBudget    Boolean             @default(true) @map("include_in_budget")
+  status             ItineraryItemStatus @default(planned)
+  notes              String?
+  version            Int                 @default(1)
+  createdByMemberId  String              @map("created_by_member_id") @db.Uuid
+  createdBy          TripMember          @relation("itemCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+  updatedByMemberId  String              @map("updated_by_member_id") @db.Uuid
+  updatedBy          TripMember          @relation("itemUpdatedBy", fields: [updatedByMemberId], references: [id], onDelete: Restrict)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt          DateTime?           @map("deleted_at") @db.Timestamptz
+
+  @@index([dayId, position])
+  @@index([tripId])
+  @@map("itinerary_items")
+}
+
+enum PollType {
+  destination
+  accommodation
+  activity
+  restaurant
+  other
+
+  @@map("poll_type")
+}
+
+enum ResultsVisibility {
+  live
+  after_close
+
+  @@map("results_visibility")
+}
+
+enum PollStatus {
+  open
+  closed
+  cancelled
+
+  @@map("poll_status")
+}
+
+model Poll {
+  id                String            @id @db.Uuid
+  tripId            String            @map("trip_id") @db.Uuid
+  trip              Trip              @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  type              PollType
+  title             String            @db.VarChar(120)
+  description       String?
+  deadline          DateTime?         @db.Timestamptz
+  resultsVisibility ResultsVisibility @map("results_visibility")
+  anonymous         Boolean           @default(false)
+  status            PollStatus        @default(open)
+  closedAt          DateTime?         @map("closed_at") @db.Timestamptz
+  createdByMemberId String            @map("created_by_member_id") @db.Uuid
+  createdBy         TripMember        @relation(fields: [createdByMemberId], references: [id], onDelete: Restrict)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  options           PollOption[]
+  votes             Vote[]
+  decision          Decision?
+
+  @@index([tripId, status])
+  @@map("polls")
+}
+
+model PollOption {
+  id            String       @id @db.Uuid
+  pollId        String       @map("poll_id") @db.Uuid
+  poll          Poll         @relation(fields: [pollId], references: [id], onDelete: Restrict)
+  label         String       @db.VarChar(120)
+  destinationId String?      @map("destination_id") @db.Uuid
+  destination   Destination? @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  position      Int
+  votes         Vote[]
+  decisions     Decision[]
+
+  @@unique([pollId, position])
+  @@unique([id, pollId])
+  @@map("poll_options")
+}
+
+model Vote {
+  id        String     @id @db.Uuid
+  pollId    String     @map("poll_id") @db.Uuid
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Restrict)
+  optionId  String     @map("option_id") @db.Uuid
+  option    PollOption @relation(fields: [optionId, pollId], references: [id, pollId], onDelete: Restrict)
+  userId    String     @map("user_id") @db.Uuid
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  castAt    DateTime   @default(now()) @map("cast_at") @db.Timestamptz
+  changedAt DateTime?  @map("changed_at") @db.Timestamptz
+
+  @@unique([pollId, userId])
+  @@map("votes")
+}
+
+model Decision {
+  id                String     @id @db.Uuid
+  pollId            String     @unique @map("poll_id") @db.Uuid
+  poll              Poll       @relation(fields: [pollId], references: [id], onDelete: Restrict)
+  tripId            String     @map("trip_id") @db.Uuid
+  trip              Trip       @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  chosenOptionId    String     @map("chosen_option_id") @db.Uuid
+  chosenOption      PollOption @relation(fields: [chosenOptionId, pollId], references: [id, pollId], onDelete: Restrict)
+  decidedByMemberId String     @map("decided_by_member_id") @db.Uuid
+  decidedBy         TripMember @relation(fields: [decidedByMemberId], references: [id], onDelete: Restrict)
+  decidedAt         DateTime   @default(now()) @map("decided_at") @db.Timestamptz
+  rationale         String?
+
+  @@map("decisions")
+}
+
+enum AssistantRole {
+  user
+  assistant
+
+  @@map("assistant_role")
+}
+
+/// D-028: private per-user AI planning chat inside a trip. User rows double as the credit ledger.
+model AssistantMessage {
+  id          String        @id @db.Uuid
+  tripId      String        @map("trip_id") @db.Uuid
+  trip        Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  userId      String        @map("user_id") @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role        AssistantRole
+  content     String
+  suggestions Json?
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([tripId, userId, createdAt])
+  @@index([userId, role, createdAt])
+  @@map("assistant_messages")
 }

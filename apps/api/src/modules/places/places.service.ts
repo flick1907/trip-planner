@@ -5,7 +5,8 @@ import { mapsService } from '../maps/maps.service.js';
 import { placesRepository as repo } from './places.repository.js';
 
 export const placesService = {
-  search: (q: string, limit: number, near?: { lat: number; lng: number }) => mapsService.search(q, limit, near),
+  search: (q: string, limit: number, near?: { lat: number; lng: number }) =>
+    mapsService.search(q, limit, near),
 
   /** Manual pins are `user_provided`; provider places are `external_api` (provenance rule). */
   resolve(tx: Tx, p: CreateDestinationInput['place']) {
@@ -17,7 +18,12 @@ export const placesService = {
       longitude: p.longitude,
     };
     return p.provider === 'manual'
-      ? repo.createManual(tx, { ...base, provider: 'manual', providerPlaceId: null, source: 'user_provided' })
+      ? repo.createManual(tx, {
+          ...base,
+          provider: 'manual',
+          providerPlaceId: null,
+          source: 'user_provided',
+        })
       : repo.upsertProviderPlace(tx, {
           ...base,
           provider: p.provider,

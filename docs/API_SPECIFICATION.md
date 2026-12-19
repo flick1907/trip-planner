@@ -53,6 +53,7 @@ Phase 2 response shapes (implemented):
 | Method | Path | Role | Notes |
 |---|---|---|---|
 | GET | /places/search?q=&lat=&lng=&limit= | user | provider geocode; `{results:[{providerPlaceId,name,address,latitude,longitude,provider}], source:"external_api"}`; 503 `PROVIDER_UNAVAILABLE` → client offers manual pin |
+| GET | /places/insights?name=&lat=&lng=&startDate=&endDate= | user | D-026 trip-timing estimate → `PlaceInsights {window, countryCode, holidays[]\|null, demand\|null, weather\|null, crowd{level,score}, price{low,high,level}, highlights[], sources[], provenance:"calculated"}`. Each source fails independently (section becomes `null`); price is a relative multiple of a normal week, never an amount. Rate-limited with place search. |
 | POST | /trips/:tripId/destinations | M | `{place:{provider,providerPlaceId?,name,address?,latitude,longitude}, title, category, description?, estimatedCostMinor?, startDate?, endDate?, notes?, alternativeToId?}` |
 | GET | /trips/:tripId/destinations | M | filters `status`,`category`; cursor |
 | PATCH | /trips/:tripId/destinations/:id | author or A | needs `version`; status→`confirmed` only A |
@@ -62,13 +63,13 @@ Manual pin sets `provider:"manual"` and `source:"user_provided"`.
 ## Itinerary
 | Method | Path | Role | Notes |
 |---|---|---|---|
-| GET | /trips/:tripId/itinerary | M | days with items, ordered |
+| GET | /trips/:tripId/itinerary | M | `{days:[{date,dayNumber,notes,items[]}], canEdit}` — every trip date is listed (day rows are created lazily); items ordered by `position`. `ItineraryItem = {id,date,title,destinationId,place\|null,startTime,endTime,durationMinutes,position,estimatedCostMinor,currency,includeInBudget,status,notes,version,createdByMemberId,updatedAt}`; `place` falls back to the destination's place. |
 | POST | /trips/:tripId/itinerary/days/:date/items | M* | `{title,destinationId?,placeId?,startTime?,endTime?,durationMinutes?,estimatedCostMinor?,notes?,afterItemId?}` |
 | PATCH | /trips/:tripId/itinerary/items/:itemId | M* | `{…fields, version}` → `VERSION_CONFLICT` if stale |
 | POST | /trips/:tripId/itinerary/items/:itemId/move | M* | `{toDate, afterItemId?, beforeItemId?, version}` (reorder + day change; one endpoint) |
 | DELETE | /trips/:tripId/itinerary/items/:itemId | M* | soft delete; `?version=` |
-| GET | /trips/:tripId/itinerary/legs?date= | M | route legs between consecutive items with provider data; `{legs:[{fromItemId,toItemId,distanceM,durationS,mode,source:"external_api"|null}]}` |
-*Policy `itineraryEditPolicy`: `members` → M, `admins` → A; members then create items with `status:"proposed"`.
+| GET *(not yet implemented — routing vendor open)* | /trips/:tripId/itinerary/legs?date= | M | route legs between consecutive items with provider data; `{legs:[{fromItemId,toItemId,distanceM,durationS,mode,source:"external_api"|null}]}` |
+*Policy `itineraryEditPolicy`: `members` → M, `admins` → A; members then create items with `status:"proposed"` and may edit/move/delete only their own proposals; only editors set `status:"planned"`. Times are `HH:MM` 24h; dates outside the trip → 400; anchors not on the target day → 400.
 
 ## Polls
 | Method | Path | Role | Notes |
@@ -80,6 +81,17 @@ Manual pin sets `provider:"manual"` and `source:"user_provided"`.
 | POST | /trips/:tripId/polls/:pollId/close | A or creator | |
 | POST | /trips/:tripId/polls/:pollId/decision | A | `{chosenOptionId, rationale?}` on closed poll; confirms linked destination |
 | DELETE | /trips/:tripId/polls/:pollId | A or creator | cancels (status `cancelled`) |
+
+- Strict rules (D-027) fail with `VALIDATION_ERROR` (field-level `details`) for past dates/days, overlaps and bad deadlines, and `CONFLICT` when a trip date change would strand stops or dated destinations.
+
+## Insights, recommendations & AI planner
+| Method | Path | Role | Notes |
+|---|---|---|---|
+| GET | /insights/dates?startDate=&endDate=&country= | user | Date tips: `{nights, weekendDays, holidays[], festive, tips[], provenance:"calculated"}` |
+| GET | /recommendations?startDate=&endDate=&vibes=&limit= | user | D-029. `vibes` CSV (≤5) of `beach,mountains,snow,heritage,spiritual,nature,wildlife,adventure,desert,food,nightlife`; `limit` 1–20 (12). → `{items: RecommendedPlace[], …}` each with `score, image|null, season|null, weather|null, crowd, price{low,high}` (relative), `reasons[]`. Rate-limited with place search. |
+| GET | /recommendations/brief?startDate=&endDate=&vibes= | user | Gemini summary `{headline, summary, picks[{id,why}], provenance:"ai_generated"}`; 503 `PROVIDER_UNAVAILABLE` when AI is off/failing. Cached 24h per dates+vibes. |
+| GET | /trips/:tripId/assistant | M | Caller's private thread `{available, messages[], credits{limit,used,remaining,resetsAt}}` |
+| POST | /trips/:tripId/assistant/messages | M | `{message}` 1–500 chars → `{messages:[user, assistant], credits}`. Assistant message may carry `suggestions[{title, dayNumber, startTime, endTime, notes}]`. 429 `RATE_LIMITED` when credits or the server budget are exhausted (`details.credits`); 503 when Gemini is unavailable (credit refunded). |
 
 ## Budget
 | Method | Path | Role | Notes |

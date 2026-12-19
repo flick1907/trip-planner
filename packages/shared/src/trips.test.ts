@@ -5,8 +5,8 @@ const base = { name: 'Lisbon', startDate: '2027-03-10', endDate: '2027-03-14', c
 
 describe('createTripSchema', () => {
   it('accepts a valid trip', () => expect(createTripSchema.safeParse(base).success).toBe(true));
-  it('accepts a single-day trip', () =>
-    expect(createTripSchema.safeParse({ ...base, endDate: base.startDate }).success).toBe(true));
+  it('rejects a same-day trip (D-027: at least one night)', () =>
+    expect(createTripSchema.safeParse({ ...base, endDate: base.startDate }).success).toBe(false));
   it.each([
     ['end before start', { endDate: '2027-03-09' }],
     ['over 90 days', { endDate: '2027-06-09' }],

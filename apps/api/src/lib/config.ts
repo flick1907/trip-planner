@@ -11,6 +11,17 @@ const envSchema = z.object({
     .transform((s) => s.split(',').map((o) => o.trim())),
   /** Optional: without it, place search answers 503 and the UI falls back to manual pins. */
   MAPTILER_API_KEY: z.string().min(1).optional(),
+  /** Optional: without it, insights omit holidays (D-026). */
+  CALENDARIFIC_API_KEY: z.string().min(1).optional(),
+  /** Optional (D-028): without it, AI chat/summaries answer 503 and everything else still works. */
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+  /** Server-wide budget protecting the free tier: requests per minute / per day. */
+  GEMINI_RPM: z.coerce.number().int().positive().default(8),
+  GEMINI_RPD: z.coerce.number().int().positive().default(400),
+  /** Chat messages per user per rolling window (credits; paid plans later). */
+  AI_CHAT_CREDITS: z.coerce.number().int().positive().default(5),
+  AI_CREDIT_WINDOW_HOURS: z.coerce.number().int().positive().default(24),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
