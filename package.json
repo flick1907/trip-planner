@@ -34,5 +34,8 @@
     "@prisma/engines@7.10.1": true,
     "esbuild@0.28.2": true,
     "fsevents": false
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
