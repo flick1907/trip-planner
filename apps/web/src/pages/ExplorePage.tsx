@@ -149,6 +149,7 @@ export function ExplorePage() {
             <PlaceCard
               key={p.id}
               place={p}
+              month={Number(startDate.slice(5, 7)) - 1}
               size={i === 0 ? 'feature' : 'default'}
               aiWhy={why.get(p.id)}
               action={

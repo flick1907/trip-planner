@@ -39,6 +39,7 @@ export function RecommendedStrip({
             <PlaceCard
               place={p}
               size="compact"
+              month={Number(startDate.slice(5, 7)) - 1}
               action={
                 <SuggestButton tripId={tripId} place={p} done={taken.has(p.name.toLowerCase())} />
               }

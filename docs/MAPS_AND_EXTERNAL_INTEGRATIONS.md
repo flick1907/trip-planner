@@ -44,3 +44,10 @@ Recommended starting point [ASSUMPTION, verify]: one vendor offering tiles + geo
 
 ## Other integrations (all post-MVP)
 Email provider (invitations, reset; e.g., Resend/Postmark — OPEN), object storage S3-compatible (attachments), none are claimed as working until implemented.
+
+## Implemented integrations (2026-12-20)
+| Need | Provider | Notes |
+|---|---|---|
+| Route plan distances | OSRM `/table` (`OSRM_URL`) | Default = public demo for development only; set a self-hosted OSRM or another provider for production. Straight-line fallback is labelled. Cached 30 days. |
+| Offbeat spots | Wikipedia geosearch + pageviews | One call per location, cached 7 days. |
+| Train/flight fares | — | Not connected (no free official API). Candidates needing keys: RailRadar (trains), SerpApi Google Flights. |

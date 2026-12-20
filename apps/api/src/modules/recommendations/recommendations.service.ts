@@ -19,6 +19,9 @@ import { INDIA, type CatalogPlace } from './catalog.js';
 import {
   comfort,
   inWindow,
+  MIN_SCORE,
+  MIN_WEATHER_DAYS,
+  monthlyProfile,
   reasons,
   score,
   seasonIndex,
@@ -92,9 +95,8 @@ export const recommendationsService = {
 
     const places: RecommendedPlace[] = all.map(({ p, views, weather, summary }) => {
       const season = views ? seasonIndex(views, q.startDate, end) : null;
-      const w = weather
-        ? summariseWeather([toWeatherDaily(inWindow(weather, q.startDate, end))])
-        : null;
+      const wxDays = weather ? inWindow(weather, q.startDate, end) : [];
+      const w = wxDays.length ? summariseWeather([toWeatherDaily(wxDays)]) : null;
       const wx = w && {
         avgMinC: w.avgMinC,
         avgMaxC: w.avgMaxC,
@@ -130,13 +132,24 @@ export const recommendationsService = {
         crowd: crowd.level,
         price: { low: price.low, high: price.high },
         reasons: reasons(p, season, wx, q.vibes, p.vibes),
+        trend: views ? monthlyProfile(views) : null,
+        evidence: {
+          viewDays: views ? inWindow(views, q.startDate, end).length : 0,
+          weatherDays: wxDays.length,
+        },
       };
     });
-    places.sort((a, b) => b.score - a.score);
+    // Thresholds: no weather evidence or a weak score → not recommended (never padded with guesses).
+    const shown = places.filter(
+      (p) => p.evidence.weatherDays >= MIN_WEATHER_DAYS && p.score >= MIN_SCORE,
+    );
+    shown.sort((a, b) => b.score - a.score);
     return {
       window: { startDate: q.startDate, endDate: q.endDate, nights },
       holidays: hols,
-      places: places.slice(0, q.limit),
+      places: shown.slice(0, q.limit),
+      considered: places.length,
+      thresholds: { minScore: MIN_SCORE, minWeatherDays: MIN_WEATHER_DAYS },
       provenance: 'calculated',
     };
   },

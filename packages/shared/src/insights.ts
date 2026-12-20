@@ -47,6 +47,8 @@ export interface PlaceInsights {
   crowd: { level: CrowdLevel; score: number };
   price: { low: number; high: number; level: 'below' | 'typical' | 'above' | 'peak' };
   highlights: string[];
+  /** Lead photo of the matched Wikipedia article (Wikimedia Commons). */
+  image: { url: string; sourceUrl: string } | null;
   sources: { name: string; url: string }[];
   provenance: 'calculated';
 }
@@ -69,5 +71,29 @@ export interface DateInsights {
   holidays: InsightHoliday[] | null;
   festive: boolean;
   tips: string[];
+  provenance: 'calculated';
+}
+
+export const offbeatQuerySchema = z.strictObject({
+  name: z.string().trim().min(1).max(200),
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+});
+
+/** D-031: notable places within 10 km that get ≤25% of the area leader's readers (Wikipedia, last 60 days). */
+export interface OffbeatSpots {
+  leader: { title: string; views60d: number } | null;
+  spots: {
+    title: string;
+    description: string | null;
+    latitude: number;
+    longitude: number;
+    distanceKm: number;
+    views60d: number;
+    shareOfLeader: number;
+    image: string | null;
+    url: string;
+  }[];
+  thresholds: { minViews60d: number; maxShareOfLeader: number; radiusKm: number };
   provenance: 'calculated';
 }

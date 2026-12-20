@@ -1,4 +1,5 @@
 import {
+  offbeatQuerySchema,
   placeInsightsQuerySchema,
   placeSearchQuerySchema,
   type PlaceSearchResponse,
@@ -25,6 +26,16 @@ placesRouter.get(
     };
     res.json({ data: body });
   },
+);
+
+// D-031: offbeat spots near a place.
+placesRouter.get(
+  '/offbeat',
+  authenticate,
+  placeSearchLimiter,
+  validateQuery(offbeatQuerySchema),
+  async (_req: Request, res: Response) =>
+    void res.json({ data: await insightsService.offbeat(res.locals.query) }),
 );
 
 // D-026: trip-timing insights for a place and date window (not trip-scoped: used before a place is suggested).

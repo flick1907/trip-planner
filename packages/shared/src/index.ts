@@ -12,3 +12,4 @@ export * from './rules.js';
 export * from './polls.js';
 export * from './assistant.js';
 export * from './recommendations.js';
+export * from './plan.js';

@@ -279,3 +279,62 @@ export function weatherHistory(lat: number, lng: number, start: string, end: str
     },
   );
 }
+
+export type NearbyPage = {
+  title: string;
+  description: string | null;
+  lat: number;
+  lng: number;
+  views60d: number;
+  image: string | null;
+};
+
+/** Notable places within 10 km (Wikipedia geosearch) with 60-day traffic, photo and description — one call. */
+export function nearbyPages(lat: number, lng: number) {
+  return cached(`near:${lat.toFixed(3)},${lng.toFixed(3)}`, 7 * 86_400_000, async () => {
+    const url = new URL('https://en.wikipedia.org/w/api.php');
+    Object.entries({
+      action: 'query',
+      generator: 'geosearch',
+      ggscoord: `${lat}|${lng}`,
+      ggsradius: '10000',
+      ggslimit: '50',
+      prop: 'pageviews|pageimages|description|coordinates',
+      pvipdays: '60',
+      piprop: 'thumbnail',
+      pithumbsize: '640',
+      pilimit: '50',
+      colimit: 'max',
+      format: 'json',
+      formatversion: '2',
+    }).forEach(([k, v]) => url.searchParams.set(k, v));
+    const pages =
+      z
+        .object({
+          query: z
+            .object({
+              pages: z.array(
+                z.object({
+                  title: z.string(),
+                  description: z.string().optional(),
+                  coordinates: z.array(z.object({ lat: z.number(), lon: z.number() })).optional(),
+                  pageviews: z.record(z.string(), z.number().nullable()).optional(),
+                  thumbnail: z.object({ source: z.string().url() }).optional(),
+                }),
+              ),
+            })
+            .optional(),
+        })
+        .parse(await getJson(url, UA)).query?.pages ?? [];
+    return pages
+      .filter((p) => p.coordinates?.[0])
+      .map((p): NearbyPage => ({
+        title: p.title,
+        description: p.description ?? null,
+        lat: p.coordinates![0]!.lat,
+        lng: p.coordinates![0]!.lon,
+        views60d: Object.values(p.pageviews ?? {}).reduce<number>((a, v) => a + (v ?? 0), 0),
+        image: p.thumbnail?.source ?? null,
+      }));
+  });
+}

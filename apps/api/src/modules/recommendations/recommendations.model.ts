@@ -43,6 +43,25 @@ export function seasonIndex(views: DailyViews, start: string, end: string) {
   if (win.length < 5 || median < 20) return null;
   return r2(win.reduce((a, b) => a + b, 0) / win.length / median);
 }
+/** Demand by calendar month (Jan..Dec): mean daily views ÷ median, from the same 2-year series. */
+export function monthlyProfile(views: DailyViews) {
+  const sorted = views.map((v) => v.views).sort((a, b) => a - b);
+  const median = sorted[sorted.length >> 1] ?? 0;
+  if (views.length < 300 || median < 20) return null;
+  const sum = Array<number>(12).fill(0);
+  const n = Array<number>(12).fill(0);
+  for (const v of views) {
+    const m = Number(v.date.slice(5, 7)) - 1;
+    sum[m]! += v.views;
+    n[m]!++;
+  }
+  return sum.map((t, m) => (n[m] ? r2(t / n[m]! / median) : 0));
+}
+
+/** Recommendation thresholds (D-029): below these a place is not shown at all. */
+export const MIN_SCORE = 50;
+export const MIN_WEATHER_DAYS = 5;
+
 export const seasonLabel = (i: number) =>
   i >= 1.35 ? 'peak' : i >= 1.08 ? 'in season' : i >= 0.9 ? 'shoulder' : 'off-season';
 

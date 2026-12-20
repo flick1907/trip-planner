@@ -2,6 +2,7 @@ import { Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { ErrorState, Loading } from '@/components/ui/states';
+import { AskAiDock } from '@/features/assistant/AskAiDock';
 import { useTrip } from '@/features/trips/api';
 import { ApiError } from '@/lib/api';
 import { formatRange } from '@/lib/format';
@@ -110,6 +111,7 @@ export function TripLayout() {
       >
         <Outlet context={data} />
       </motion.div>
+      {!pathname.endsWith('/itinerary') && <AskAiDock tripId={tripId} />}
     </div>
   );
 }

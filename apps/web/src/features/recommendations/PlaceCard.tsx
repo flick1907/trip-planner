@@ -3,6 +3,7 @@ import { ArrowUpRight, CloudRain, MountainSnow, Thermometer, Users } from 'lucid
 import { AnimatePresence, motion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { ScoreRing, TiltCard, ease, fadeUp } from '@/components/motion';
+import { DemandChart, monthName } from '@/components/viz';
 import { cn } from '@/lib/utils';
 
 const SEASON_TONE: Record<string, string> = {
@@ -27,11 +28,14 @@ export function PlaceCard({
   size = 'default',
   action,
   aiWhy,
+  month,
 }: {
   place: RecommendedPlace;
   size?: 'feature' | 'default' | 'compact';
   action?: ReactNode;
   aiWhy?: string;
+  /** Trip start month (0–11), marked on the demand chart. */
+  month?: number;
 }) {
   const [open, setOpen] = useState(false);
   const w = place.weather;
@@ -163,11 +167,25 @@ export function PlaceCard({
                       {place.blurb}
                     </p>
                   )}
+                  {place.trend && (
+                    <div className="mt-3 max-w-[340px] text-white">
+                      <DemandChart
+                        caption="Visitors by month · real Wikipedia traffic"
+                        height={size === 'feature' ? 56 : size === 'compact' ? 30 : 40}
+                        points={place.trend.map((v, m) => ({ label: monthName(m), value: v }))}
+                        highlight={(m) => m === month}
+                      />
+                    </div>
+                  )}
                   <ul className="mt-2 space-y-0.5 text-[12.5px] text-white/85">
                     {place.reasons.slice(0, size === 'compact' ? 1 : 3).map((r) => (
                       <li key={r}>· {r}</li>
                     ))}
                   </ul>
+                  <p className="mt-1.5 text-[10.5px] text-white/55">
+                    Based on {place.evidence.viewDays} days of visitor interest and{' '}
+                    {place.evidence.weatherDays} days of weather from past years
+                  </p>
                 </motion.div>
               )}
             </AnimatePresence>

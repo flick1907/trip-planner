@@ -82,7 +82,7 @@ _Implementation (Phase 4):_ votes reference (option_id, poll_id) via a composite
 `assistant_messages`: id, trip_id → trips, user_id → users, role (`user`|`assistant`), content (CHECK length 1..8000), suggestions jsonb null, created_at. Index (user_id, created_at) for credit counting; (trip_id, user_id, created_at) for the thread. Private to the user; deleted with the trip.
 
 ### Budget / BudgetCategory / MemberBudgetEstimate
-Budget: `id`, `trip_id UNIQUE`, `total_minor bigint?`, `currency`. BudgetCategory: `id`, `budget_id`, `category enum(accommodation,transport,activities,food,other)`, `planned_minor bigint` ; UNIQUE(budget_id,category). MemberBudgetEstimate: `id`, `trip_id`, `member_id`, `max_total_minor bigint`, `note?`; UNIQUE(trip_id,member_id). CHECKs ≥ 0. Planned spend is calculated, never stored.
+Budget: `id`, `trip_id UNIQUE`, `total_minor bigint?`, `currency`. BudgetCategory: `id`, `budget_id`, `category enum(accommodation,transport,activities,food,other)`, `planned_minor bigint` ; UNIQUE(budget_id,category). MemberBudgetEstimate: `id`, `trip_id`, `member_id UNIQUE`, `max_total_minor bigint`, `note?`, `origin_name?`, `origin_lat?`, `origin_lng?` (D-031; all-or-none CHECK), `updated_at`; UNIQUE(trip_id,member_id). Implemented 2026-12-20 (table `member_budget_estimates`). CHECKs ≥ 0. Planned spend is calculated, never stored.
 
 ### Expense
 `id`, `trip_id`, `title`, `amount_minor bigint CHECK >0`, `currency char(3)` (= trip currency in MVP), `paid_by_member_id`, `split_mode enum(equal,exact,percent,shares)`, `expense_date date`, `category?`, `notes?`, `status enum(active,voided)`, `voided_at?`, `voided_by?`, `created_by_member_id`, `version int`. Index (trip_id,expense_date).

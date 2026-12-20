@@ -53,7 +53,7 @@ Phase 2 response shapes (implemented):
 | Method | Path | Role | Notes |
 |---|---|---|---|
 | GET | /places/search?q=&lat=&lng=&limit= | user | provider geocode; `{results:[{providerPlaceId,name,address,latitude,longitude,provider}], source:"external_api"}`; 503 `PROVIDER_UNAVAILABLE` → client offers manual pin |
-| GET | /places/insights?name=&lat=&lng=&startDate=&endDate= | user | D-026 trip-timing estimate → `PlaceInsights {window, countryCode, holidays[]\|null, demand\|null, weather\|null, crowd{level,score}, price{low,high,level}, highlights[], sources[], provenance:"calculated"}`. Each source fails independently (section becomes `null`); price is a relative multiple of a normal week, never an amount. Rate-limited with place search. |
+| GET | /places/insights?name=&lat=&lng=&startDate=&endDate= | user | D-026 trip-timing estimate → `PlaceInsights {window, countryCode, holidays[]\|null, demand\|null, weather\|null, crowd{level,score}, price{low,high,level}, highlights[], image{url,sourceUrl}\|null, sources[], provenance:"calculated"}`. Each source fails independently (section becomes `null`); price is a relative multiple of a normal week, never an amount. Rate-limited with place search. |
 | POST | /trips/:tripId/destinations | M | `{place:{provider,providerPlaceId?,name,address?,latitude,longitude}, title, category, description?, estimatedCostMinor?, startDate?, endDate?, notes?, alternativeToId?}` |
 | GET | /trips/:tripId/destinations | M | filters `status`,`category`; cursor |
 | PATCH | /trips/:tripId/destinations/:id | author or A | needs `version`; status→`confirmed` only A |
@@ -88,7 +88,8 @@ Manual pin sets `provider:"manual"` and `source:"user_provided"`.
 | Method | Path | Role | Notes |
 |---|---|---|---|
 | GET | /insights/dates?startDate=&endDate=&country= | user | Date tips: `{nights, weekendDays, holidays[], festive, tips[], provenance:"calculated"}` |
-| GET | /recommendations?startDate=&endDate=&vibes=&limit= | user | D-029. `vibes` CSV (≤5) of `beach,mountains,snow,heritage,spiritual,nature,wildlife,adventure,desert,food,nightlife`; `limit` 1–20 (12). → `{items: RecommendedPlace[], …}` each with `score, image|null, season|null, weather|null, crowd, price{low,high}` (relative), `reasons[]`. Rate-limited with place search. |
+| GET | /recommendations?startDate=&endDate=&vibes=&limit= | user | D-029. `vibes` CSV (≤5) of `beach,mountains,snow,heritage,spiritual,nature,wildlife,adventure,desert,food,nightlife`; `limit` 1–20 (12). → `{items: RecommendedPlace[], …}` each with `score, image|null, season|null, weather|null, crowd, price{low,high}` (relative), `reasons[]`, `trend` (12 monthly demand ratios, Jan..Dec) \| null, `evidence{viewDays, weatherDays}`; response also has `considered` and `thresholds{minScore, minWeatherDays}`. Rate-limited with place search. |
+| GET | /places/offbeat?name=&lat=&lng= | user | D-031 `{leader, spots[{title, description, latitude, longitude, distanceKm, views60d, shareOfLeader, image, url}], thresholds, provenance:'calculated'}`; empty when Wikipedia is unavailable |
 | GET | /recommendations/brief?startDate=&endDate=&vibes= | user | Gemini summary `{headline, summary, picks[{id,why}], provenance:"ai_generated"}`; 503 `PROVIDER_UNAVAILABLE` when AI is off/failing. Cached 24h per dates+vibes. |
 | GET | /trips/:tripId/assistant | M | Caller's private thread `{available, messages[], credits{limit,used,remaining,resetsAt}}` |
 | POST | /trips/:tripId/assistant/messages | M | `{message}` 1–500 chars → `{messages:[user, assistant], credits}`. Assistant message may carry `suggestions[{title, dayNumber, startTime, endTime, notes}]`. 429 `RATE_LIMITED` when credits or the server budget are exhausted (`details.credits`); 503 when Gemini is unavailable (credit refunded). |
@@ -98,7 +99,9 @@ Manual pin sets `provider:"manual"` and `source:"user_provided"`.
 |---|---|---|---|
 | GET | /trips/:tripId/budget | M | `{totalMinor, categories[], plannedMinor (calculated), perPersonMinor (calculated), memberEstimates[]}` |
 | PUT | /trips/:tripId/budget | A | `{totalMinor?, categories:[{category,plannedMinor}]}` |
-| PUT | /trips/:tripId/budget/estimates/me | M | `{maxTotalMinor, note?}` |
+| PUT | /trips/:tripId/budget/estimates/me | M | `{maxTotalMinor, note?, origin?: {name, latitude, longitude} \| null}` (origin omitted = unchanged, null = clear; D-031) → `MyPlan` |
+| GET | /trips/:tripId/budget/estimates/me | M | Caller's own `MyPlan {maxTotalMinor, note, origin, updatedAt}` or `null` (D-031) |
+| GET | /trips/:tripId/route-plan | M | D-031 `{asAdded, optimized\|null (savesHours, savesKm), getThere\|null, pace{days, stops, driveHoursPerDay, level, longLegs, nightsPerStop}\|null, budget{totalMinor, perDayMinor, transport:null, faresConnected:false}\|null, origin, source:'osrm'\|'straight_line', provenance:'calculated'}` over non-rejected, non-food/transport destinations (max 9) |
 
 ## Expenses & settlements
 | Method | Path | Role | Notes |

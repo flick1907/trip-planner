@@ -1,4 +1,9 @@
-import type { DateInsights, PlaceInsights, PlaceInsightsQuery } from '@rendezvous/shared';
+import type {
+  DateInsights,
+  OffbeatSpots,
+  PlaceInsights,
+  PlaceInsightsQuery,
+} from '@rendezvous/shared';
 import {
   crowdAndPrice,
   demandIndex,
@@ -7,12 +12,38 @@ import {
   pastWindows,
   summariseWeather,
 } from './insights.model.js';
-import { isLongWeekend, TRAVEL_FESTIVALS } from './insights.model.js';
+import {
+  isLongWeekend,
+  OFFBEAT_MAX_SHARE,
+  OFFBEAT_MIN_VIEWS_60D,
+  offbeatSpots,
+  TRAVEL_FESTIVALS,
+} from './insights.model.js';
 import * as src from './insights.sources.js';
 
 const MAX_WINDOW_DAYS = 60;
 
 export const insightsService = {
+  /** D-031: quieter notable places around a location. External failure → empty list (never guessed). */
+  async offbeat(q: { name: string; lat: number; lng: number }): Promise<OffbeatSpots> {
+    const [article, pages] = await Promise.all([
+      src.wikiArticle(q.name, q.lat, q.lng).catch(() => null),
+      src.nearbyPages(q.lat, q.lng).catch(() => null),
+    ]);
+    const r = pages
+      ? offbeatSpots(pages, { lat: q.lat, lng: q.lng, article })
+      : { leader: null, spots: [] };
+    return {
+      ...r,
+      thresholds: {
+        minViews60d: OFFBEAT_MIN_VIEWS_60D,
+        maxShareOfLeader: OFFBEAT_MAX_SHARE,
+        radiusKm: 10,
+      },
+      provenance: 'calculated',
+    };
+  },
+
   async forPlace(
     q: PlaceInsightsQuery,
     today = new Date().toISOString().slice(0, 10),
@@ -33,7 +64,7 @@ export const insightsService = {
       Promise.all(windows.map((w) => src.weather(q.lat, q.lng, w.start, w.end))),
     ]);
     const oldest = windows.at(-1);
-    const [hols, views] = await Promise.all([
+    const [hols, views, summary] = await Promise.all([
       country ? src.holidays(country, q.startDate, end) : null,
       article && oldest
         ? src.pageViews(
@@ -42,6 +73,7 @@ export const insightsService = {
             today,
           )
         : null,
+      article ? src.wikiSummary(article).catch(() => null) : null,
     ]);
 
     const d = views ? demandIndex(views, windows) : null;
@@ -74,7 +106,17 @@ export const insightsService = {
         ? [{ name: 'Open-Meteo historical weather', url: 'https://open-meteo.com' }]
         : []),
     ];
-    return { ...base, highlights: highlights(base, q.name), sources, provenance: 'calculated' };
+    const image =
+      summary?.image && summary.page
+        ? { url: summary.image.source, sourceUrl: summary.page }
+        : null;
+    return {
+      ...base,
+      highlights: highlights(base, q.name),
+      image,
+      sources,
+      provenance: 'calculated',
+    };
   },
 
   /** Tips for a date window in a country (create-trip form). Calendarific only; null holidays if unavailable. */

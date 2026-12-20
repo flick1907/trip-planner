@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { crowdAndPrice, demandIndex, pastWindows, summariseWeather } from './insights.model.js';
+import {
+  crowdAndPrice,
+  demandIndex,
+  offbeatSpots,
+  pastWindows,
+  summariseWeather,
+} from './insights.model.js';
 
 const series = (from: string, days: number, f: (d: string) => number) =>
   Array.from({ length: days }, (_, i) => {
@@ -48,5 +54,28 @@ describe('insights model', () => {
       snowDayShare: 0.5,
     });
     expect(summariseWeather([])).toBeNull();
+  });
+  it('offbeat: keeps notable-but-quiet spots, drops the leader, stubs and non-places', () => {
+    const pg = (title: string, views60d: number, description: string | null = null) => ({
+      title,
+      description,
+      lat: 32.25,
+      lng: 77.19,
+      views60d,
+      image: null,
+    });
+    const r = offbeatSpots(
+      [
+        pg('Manali', 90000),
+        pg('Hadimba Temple', 12000),
+        pg('Jogini Falls', 2000),
+        pg('Sethan', 900),
+        pg('Tiny stub', 10),
+        pg('Manali bus stand', 1500, 'bus station in Himachal'),
+      ],
+      { lat: 32.24, lng: 77.19, article: 'Manali' },
+    );
+    expect(r.leader?.title).toBe('Hadimba Temple');
+    expect(r.spots.map((s) => s.title)).toEqual(['Sethan', 'Jogini Falls']);
   });
 });

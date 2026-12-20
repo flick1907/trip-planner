@@ -115,6 +115,7 @@ model Trip {
   polls               Poll[]
   decisions           Decision[]
   assistantMessages   AssistantMessage[]
+  memberBudgets       MemberBudgetEstimate[]
 
   @@index([status])
   @@map("trips")
@@ -137,6 +138,7 @@ model TripMember {
   itemsUpdated       ItineraryItem[]  @relation("itemUpdatedBy")
   pollsCreated       Poll[]
   decisionsMade      Decision[]
+  budgetEstimate     MemberBudgetEstimate?
 
   @@unique([tripId, userId])
   @@index([userId, status])
@@ -441,4 +443,22 @@ model AssistantMessage {
   @@index([tripId, userId, createdAt])
   @@index([userId, role, createdAt])
   @@map("assistant_messages")
+}
+
+/// DATABASE_SCHEMA §MemberBudgetEstimate + D-031 origin (where this member travels from).
+model MemberBudgetEstimate {
+  id            String     @id @db.Uuid
+  tripId        String     @map("trip_id") @db.Uuid
+  trip          Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  memberId      String     @unique @map("member_id") @db.Uuid
+  member        TripMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  maxTotalMinor BigInt     @map("max_total_minor")
+  note          String?
+  originName    String?    @map("origin_name")
+  originLat     Float?     @map("origin_lat")
+  originLng     Float?     @map("origin_lng")
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([tripId, memberId])
+  @@map("member_budget_estimates")
 }

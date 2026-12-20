@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { comfort, inWindow, score, seasonIndex, vibeMatch } from './recommendations.model.js';
+import {
+  comfort,
+  inWindow,
+  monthlyProfile,
+  score,
+  seasonIndex,
+  vibeMatch,
+} from './recommendations.model.js';
 
 const days = (from: string, n: number, f: (d: string) => number) =>
   Array.from({ length: n }, (_, i) => {
@@ -47,5 +54,16 @@ describe('recommendation model', () => {
     // strong peaks stay distinguishable instead of tying at 100
     expect(score(2.2, 1, null)).toBeGreaterThan(score(1.6, 1, null));
     expect(score(2.2, 1, null)).toBeLessThan(100);
+  });
+  it('builds a 12-month demand profile and refuses thin data', () => {
+    const days = Array.from({ length: 730 }, (_, i) => {
+      const d = new Date(Date.UTC(2024, 0, 1) + i * 86_400_000).toISOString().slice(0, 10);
+      return { date: d, views: d.slice(5, 7) === '12' ? 300 : 100 };
+    });
+    const prof = monthlyProfile(days)!;
+    expect(prof).toHaveLength(12);
+    expect(prof[11]).toBe(3);
+    expect(prof[5]).toBe(1);
+    expect(monthlyProfile(days.slice(0, 100))).toBeNull();
   });
 });

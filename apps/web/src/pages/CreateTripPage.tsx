@@ -166,7 +166,12 @@ export function IdeasForDates({ startDate, endDate }: { startDate?: string; endD
       </div>
       <Stagger className="grid gap-3 sm:grid-cols-3">
         {recs.data.places.map((p) => (
-          <PlaceCard key={p.id} place={p} size="compact" />
+          <PlaceCard
+            key={p.id}
+            place={p}
+            size="compact"
+            month={startDate ? Number(startDate.slice(5, 7)) - 1 : undefined}
+          />
         ))}
       </Stagger>
     </section>

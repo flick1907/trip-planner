@@ -171,3 +171,9 @@ section[id] {
 .rv-scrollbar-none::-webkit-scrollbar {
   display: none;
 }
+
+/* Decorative blobs/marquees must never widen the page on phones; `clip` (unlike `hidden`) keeps position: sticky working. */
+html,
+body {
+  overflow-x: clip;
+}

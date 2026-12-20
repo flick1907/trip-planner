@@ -19,6 +19,8 @@ const envSchema = z.object({
   /** Server-wide budget protecting the free tier: requests per minute / per day. */
   GEMINI_RPM: z.coerce.number().int().positive().default(8),
   GEMINI_RPD: z.coerce.number().int().positive().default(400),
+  /** D-031 road distances. Default is the public OSRM demo (dev only, fair use); set your own/ORS in production. */
+  OSRM_URL: z.string().url().default('https://router.project-osrm.org'),
   /** Chat messages per user per rolling window (credits; paid plans later). */
   AI_CHAT_CREDITS: z.coerce.number().int().positive().default(5),
   AI_CREDIT_WINDOW_HOURS: z.coerce.number().int().positive().default(24),

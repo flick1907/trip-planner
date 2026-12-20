@@ -53,12 +53,19 @@ export interface RecommendedPlace {
   crowd: CrowdLevel;
   price: { low: number; high: number };
   reasons: string[];
+  /** Demand by calendar month (Jan..Dec) relative to the yearly median; null if traffic is too thin. */
+  trend: number[] | null;
+  /** How much real data backs this score. */
+  evidence: { viewDays: number; weatherDays: number };
 }
 
 export interface Recommendations {
   window: { startDate: string; endDate: string; nights: number };
   holidays: InsightHoliday[] | null;
   places: RecommendedPlace[];
+  /** Places considered vs. shown after thresholds (score, evidence). */
+  considered: number;
+  thresholds: { minScore: number; minWeatherDays: number };
   provenance: 'calculated';
 }
 

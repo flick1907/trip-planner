@@ -122,7 +122,7 @@ export function crowdAndPrice(demand: number | null, holidays: InsightHoliday[] 
 }
 
 export function highlights(
-  i: Omit<PlaceInsights, 'highlights' | 'sources' | 'provenance'>,
+  i: Omit<PlaceInsights, 'highlights' | 'sources' | 'provenance' | 'image'>,
   place: string,
 ) {
   const out: string[] = [];
@@ -164,4 +164,58 @@ export function highlights(
     out.push(`Typically ${Math.round(i.weather.avgMinC)}–${Math.round(i.weather.avgMaxC)}°C.`);
   }
   return out;
+}
+
+// Offbeat spots (D-031). Thresholds are model parameters, documented in DECISIONS.
+export const OFFBEAT_MIN_VIEWS_60D = 60; // ~1 reader a day: a real, notable place, not a stub
+export const OFFBEAT_MAX_SHARE = 0.25; // ≤ 25% of the area's most-read place → off the main trail
+const NOT_A_SPOT =
+  /\b(school|college|university|hospital|railway station|bus station|airport|constituency|district|tehsil|mandal|block|company|bank|institute|election|cricket|stadium|hotel|airline|politician|actor|film|newspaper|census town|ward|municipal)\b/i;
+
+export function offbeatSpots(
+  pages: {
+    title: string;
+    description: string | null;
+    lat: number;
+    lng: number;
+    views60d: number;
+    image: string | null;
+  }[],
+  centre: { lat: number; lng: number; article: string | null },
+) {
+  const km = (lat: number, lng: number) =>
+    Math.hypot(
+      (lat - centre.lat) * 111,
+      (lng - centre.lng) * 111 * Math.cos((centre.lat * Math.PI) / 180),
+    );
+  const spots = pages.filter(
+    (p) => p.title !== centre.article && !NOT_A_SPOT.test(`${p.title} ${p.description ?? ''}`),
+  );
+  const leader = Math.max(0, ...spots.map((p) => p.views60d));
+  if (leader === 0) return { leader: null, spots: [] };
+  const main = spots.find((p) => p.views60d === leader)!;
+  return {
+    leader: { title: main.title, views60d: leader },
+    spots: spots
+      .filter(
+        (p) =>
+          p !== main &&
+          p.views60d >= OFFBEAT_MIN_VIEWS_60D &&
+          p.views60d <= leader * OFFBEAT_MAX_SHARE,
+      )
+      // Photos first (people decide visually), then the quieter the better.
+      .sort((a, b) => Number(!!b.image) - Number(!!a.image) || a.views60d - b.views60d)
+      .slice(0, 6)
+      .map((p) => ({
+        title: p.title,
+        description: p.description,
+        latitude: p.lat,
+        longitude: p.lng,
+        distanceKm: Math.round(km(p.lat, p.lng) * 10) / 10,
+        views60d: p.views60d,
+        shareOfLeader: Math.round((p.views60d / leader) * 100) / 100,
+        image: p.image,
+        url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replaceAll(' ', '_'))}`,
+      })),
+  };
 }
