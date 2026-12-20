@@ -370,7 +370,13 @@ function DayTimeline({
           onReorder={setOrder}
           className="relative flex flex-col gap-3"
         >
-          <span aria-hidden className="absolute top-4 bottom-4 left-[67px] w-px bg-border" />
+          <motion.span
+            aria-hidden
+            className="absolute top-4 bottom-4 left-[67px] w-px origin-top bg-border"
+            initial={{ scaleY: 0 }}
+            animate={{ scaleY: 1 }}
+            transition={{ duration: 0.6, ease }}
+          />
           {order.map((id, n) => {
             const item = byId.get(id);
             return item ? (
@@ -457,7 +463,7 @@ function ItemCard({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -30 }}
-      transition={{ duration: 0.35, delay: Math.min(n, 8) * 0.05, ease }}
+      transition={{ type: 'spring', stiffness: 380, damping: 30, delay: Math.min(n, 8) * 0.05 }}
       whileDrag={{ scale: 1.02, boxShadow: '0 18px 40px -12px rgb(0 0 0 / 0.25)', zIndex: 5 }}
       className="relative flex gap-3"
     >
@@ -476,7 +482,15 @@ function ItemCard({
         style={{ background: color }}
         animate={{ scale: focused ? 1.2 : 1 }}
       >
-        {n + 1}
+        {/* keyed on position so the number pops when a reorder lands */}
+        <motion.span
+          key={n}
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 600, damping: 18 }}
+        >
+          {n + 1}
+        </motion.span>
       </motion.span>
 
       <motion.article
@@ -484,7 +498,7 @@ function ItemCard({
         onClick={onFocus}
         whileHover={{ y: -2 }}
         className={cn(
-          'group min-w-0 flex-1 rounded-lg border bg-surface p-3 shadow-sm transition-[border-color,box-shadow] hover:shadow-md',
+          'group min-w-0 flex-1 rounded-xl border bg-surface p-3 shadow-sm transition-[border-color,box-shadow] hover:shadow-md',
           focused ? 'border-primary ring-1 ring-primary' : 'border-border',
           proposed && 'border-dashed bg-bg-subtle',
         )}

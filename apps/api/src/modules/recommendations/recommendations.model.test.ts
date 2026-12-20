@@ -44,5 +44,8 @@ describe('recommendation model', () => {
     expect(vibeMatch(['beach', 'food'], ['beach'])).toBe(1);
     expect(vibeMatch(['heritage'], [])).toBeNull();
     expect(score(1.4, 0.9, 1)).toBeGreaterThan(score(1.4, 0.9, 0));
+    // strong peaks stay distinguishable instead of tying at 100
+    expect(score(2.2, 1, null)).toBeGreaterThan(score(1.6, 1, null));
+    expect(score(2.2, 1, null)).toBeLessThan(100);
   });
 });

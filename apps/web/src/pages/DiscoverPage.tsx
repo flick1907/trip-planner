@@ -25,6 +25,7 @@ import {
   useUpdateDestination,
 } from '@/features/destinations/api';
 import { TripTimingCard } from '@/features/insights/TripTimingCard';
+import { RecommendedStrip } from '@/features/recommendations/RecommendedStrip';
 import { MapView } from '@/features/map/MapView';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -51,115 +52,125 @@ export function DiscoverPage() {
     ? { name: picked.name, lat: picked.latitude, lng: picked.longitude }
     : sel && { name: sel.place.name, lat: sel.place.latitude, lng: sel.place.longitude };
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <PlaceSearch
-          onPick={(p) => {
-            setPicked(p);
-            setSelectedId('picked');
-          }}
-        />
-        <AnimatePresence initial={false}>
-          {picked && (
-            <motion.div
-              key={picked.providerPlaceId}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden"
-            >
-              <SuggestForm
+    <div className="flex flex-col gap-8">
+      <RecommendedStrip
+        tripId={tripId}
+        startDate={trip.startDate}
+        endDate={trip.endDate}
+        existing={items}
+      />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <PlaceSearch
+            onPick={(p) => {
+              setPicked(p);
+              setSelectedId('picked');
+            }}
+          />
+          <AnimatePresence initial={false}>
+            {picked && (
+              <motion.div
                 key={picked.providerPlaceId}
-                tripId={tripId}
-                place={picked}
-                currency={trip.currency}
-                onDone={() => setPicked(null)}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <AnimatePresence mode="wait">
-          {focus && (
-            <motion.div
-              key={`${focus.lat},${focus.lng}`}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-            >
-              <TripTimingCard {...focus} startDate={trip.startDate} endDate={trip.endDate} />
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <section aria-labelledby="dest-h">
-          <h2 id="dest-h" className="mb-3 text-[17px] font-semibold">
-            Suggestions{' '}
-            {items.length > 0 && (
-              <span className="text-text-muted tabular-nums">· {items.length}</span>
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden"
+              >
+                <SuggestForm
+                  key={picked.providerPlaceId}
+                  tripId={tripId}
+                  place={picked}
+                  currency={trip.currency}
+                  onDone={() => setPicked(null)}
+                />
+              </motion.div>
             )}
-          </h2>
-          {list.isPending ? (
-            <Loading rows={2} />
-          ) : list.error ? (
-            <ErrorState error={list.error} retry={list.refetch} />
-          ) : items.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border-strong p-6 text-center text-text-muted">
-              Nothing suggested yet. Search for a place above to start the shortlist.
+          </AnimatePresence>
+          <AnimatePresence mode="wait">
+            {focus && (
+              <motion.div
+                key={`${focus.lat},${focus.lng}`}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.15 }}
+              >
+                <TripTimingCard {...focus} startDate={trip.startDate} endDate={trip.endDate} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <section aria-labelledby="dest-h">
+            <h2 id="dest-h" className="mb-3 text-[17px] font-semibold">
+              Suggestions{' '}
+              {items.length > 0 && (
+                <span className="text-text-muted tabular-nums">· {items.length}</span>
+              )}
+            </h2>
+            {list.isPending ? (
+              <Loading rows={2} />
+            ) : list.error ? (
+              <ErrorState error={list.error} retry={list.refetch} />
+            ) : items.length === 0 ? (
+              <p className="rounded-md border border-dashed border-border-strong p-6 text-center text-text-muted">
+                Nothing suggested yet. Search for a place above to start the shortlist.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                <AnimatePresence initial={true}>
+                  {items.map((d, i) => (
+                    <DestinationRow
+                      key={d.id}
+                      d={d}
+                      tripId={tripId}
+                      selected={d.id === selectedId}
+                      onSelect={() => setSelectedId(d.id)}
+                      canEdit={
+                        d.suggestedByMemberId === me.id || can(me.role, 'destination.editAny')
+                      }
+                      canConfirm={can(me.role, 'destination.confirm')}
+                      index={i}
+                    />
+                  ))}
+                </AnimatePresence>
+              </ul>
+            )}
+          </section>
+        </div>
+        <div className="h-[360px] overflow-hidden rounded-lg border border-border lg:sticky lg:top-4 lg:h-[calc(100vh-12rem)]">
+          {mapDown ? (
+            <p className="grid h-full place-items-center p-6 text-center text-text-muted">
+              The map is unavailable right now. The list still works.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
-              <AnimatePresence initial={true}>
-                {items.map((d, i) => (
-                  <DestinationRow
-                    key={d.id}
-                    d={d}
-                    tripId={tripId}
-                    selected={d.id === selectedId}
-                    onSelect={() => setSelectedId(d.id)}
-                    canEdit={d.suggestedByMemberId === me.id || can(me.role, 'destination.editAny')}
-                    canConfirm={can(me.role, 'destination.confirm')}
-                    index={i}
-                  />
-                ))}
-              </AnimatePresence>
-            </ul>
+            <MapView
+              className="h-full"
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onUnavailable={() => setMapDown(true)}
+              markers={[
+                ...items.map((d, i) => ({
+                  id: d.id,
+                  lat: d.place.latitude,
+                  lng: d.place.longitude,
+                  label: d.title,
+                  render: (sel: boolean) => (
+                    <Pin n={i + 1} sel={sel} muted={d.status === 'rejected'} />
+                  ),
+                })),
+                ...(picked
+                  ? [
+                      {
+                        id: 'picked',
+                        lat: picked.latitude,
+                        lng: picked.longitude,
+                        label: `New: ${picked.name}`,
+                        render: () => <Pin n="+" sel />,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           )}
-        </section>
-      </div>
-      <div className="h-[360px] overflow-hidden rounded-lg border border-border lg:sticky lg:top-4 lg:h-[calc(100vh-12rem)]">
-        {mapDown ? (
-          <p className="grid h-full place-items-center p-6 text-center text-text-muted">
-            The map is unavailable right now. The list still works.
-          </p>
-        ) : (
-          <MapView
-            className="h-full"
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onUnavailable={() => setMapDown(true)}
-            markers={[
-              ...items.map((d, i) => ({
-                id: d.id,
-                lat: d.place.latitude,
-                lng: d.place.longitude,
-                label: d.title,
-                render: (sel: boolean) => (
-                  <Pin n={i + 1} sel={sel} muted={d.status === 'rejected'} />
-                ),
-              })),
-              ...(picked
-                ? [
-                    {
-                      id: 'picked',
-                      lat: picked.latitude,
-                      lng: picked.longitude,
-                      label: `New: ${picked.name}`,
-                      render: () => <Pin n="+" sel />,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        )}
+        </div>
       </div>
     </div>
   );

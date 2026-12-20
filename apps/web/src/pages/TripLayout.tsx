@@ -1,11 +1,11 @@
 import { Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { NavLink, Outlet, useLocation, useParams } from 'react-router';
-import { Badge } from '@/components/ui/badge';
 import { ErrorState, Loading } from '@/components/ui/states';
 import { useTrip } from '@/features/trips/api';
 import { ApiError } from '@/lib/api';
 import { formatRange } from '@/lib/format';
+import { countdown, tone } from '@/lib/trip-look';
 import { cn } from '@/lib/utils';
 
 // Only tabs whose features exist are shown; the rest arrive with their phases.
@@ -33,45 +33,69 @@ export function TripLayout() {
     );
 
   const { trip, counts } = data;
+  const [a, b] = tone(trip.id);
+  const c = countdown(trip.startDate, trip.endDate);
   return (
     <div>
-      <header className="mb-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1>{trip.name}</h1>
-          {trip.status !== 'planning' && (
-            <Badge tone={trip.status === 'confirmed' ? 'filled' : 'muted'}>{trip.status}</Badge>
-          )}
+      <header
+        className="rv-grain relative mb-6 overflow-hidden rounded-3xl px-5 pt-7 text-white shadow-card md:px-8"
+        style={{ background: `linear-gradient(135deg, ${a} 0%, ${b} 130%)` }}
+      >
+        <motion.div
+          aria-hidden
+          className="absolute -top-24 -right-16 size-72 rounded-full bg-white/10 blur-3xl"
+          animate={{ x: [0, -30, 0], y: [0, 20, 0] }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-serif text-[30px] leading-tight md:text-[38px]">{trip.name}</h1>
+              {trip.status !== 'planning' && (
+                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] capitalize">
+                  {trip.status}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 text-[14px] text-white/75 tabular-nums">
+              <span>{formatRange(trip.startDate, trip.endDate)}</span>
+              <span className="inline-flex items-center gap-1">
+                <Users className="size-4" strokeWidth={1.75} aria-hidden />
+                {counts.members} {counts.members === 1 ? 'member' : 'members'}
+              </span>
+              <span>{trip.currency}</span>
+            </p>
+          </div>
+          <p className="text-right">
+            <span className="block font-serif text-[40px] leading-none tabular-nums">{c.big}</span>
+            <span className="text-[12px] text-white/70">{c.small}</span>
+          </p>
         </div>
-        <p className="mt-1 flex flex-wrap items-center gap-x-4 text-text-muted tabular-nums">
-          <span>{formatRange(trip.startDate, trip.endDate)}</span>
-          <span className="inline-flex items-center gap-1">
-            <Users className="size-4" strokeWidth={1.75} aria-hidden />
-            {counts.members} {counts.members === 1 ? 'member' : 'members'}
-          </span>
-          <span>{trip.currency}</span>
-        </p>
-        <nav aria-label="Trip sections" className="mt-4 flex gap-1 border-b border-border">
+        <nav
+          aria-label="Trip sections"
+          className="rv-scrollbar-none relative -mx-1 mt-6 flex gap-1 overflow-x-auto pb-3"
+        >
           {tabs.map((t) => (
             <NavLink
               key={t.to}
               to={t.to}
               className={({ isActive }) =>
                 cn(
-                  'relative px-3 py-2 text-[15px] min-h-11 md:min-h-0 inline-flex items-center transition-colors',
-                  isActive ? 'font-medium text-primary' : 'text-text-muted hover:text-text',
+                  'relative inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-[14px] font-medium transition-colors md:min-h-9',
+                  isActive ? 'text-ink' : 'text-white/75 hover:text-white',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  {t.label}
                   {isActive && (
                     <motion.span
-                      layoutId="trip-tab-underline"
-                      className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
+                      layoutId="trip-tab-pill"
+                      className="absolute inset-0 rounded-full bg-white"
                       transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                     />
                   )}
+                  <span className="relative">{t.label}</span>
                 </>
               )}
             </NavLink>

@@ -9,7 +9,10 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useForm, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { motion } from 'motion/react';
+import { ease } from '@/components/motion';
 import { Button } from '@/components/ui/button';
+import { img } from '@/features/landing/content';
 import { Field } from '@/components/ui/field';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -24,13 +27,45 @@ function AuthLayout({
   footer: ReactNode;
 }) {
   return (
-    <main className="mx-auto w-full max-w-[400px] px-4 py-16">
-      <Link to="/" className="font-serif text-[18px] font-semibold">
-        Rendezvous
-      </Link>
-      <h1 className="mt-8 mb-6">{title}</h1>
-      {children}
-      <p className="mt-6 text-[13px] text-text-muted">{footer}</p>
+    <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: ease.out }}
+        className="mx-auto flex w-full max-w-[400px] flex-col justify-center px-4 py-16"
+      >
+        <Link to="/" className="font-serif text-[18px] font-semibold">
+          Rendezvous
+        </Link>
+        <h1 className="mt-8 mb-6 font-serif text-[32px] leading-tight">{title}</h1>
+        {children}
+        <p className="mt-6 text-[13px] text-text-muted">{footer}</p>
+      </motion.div>
+      <aside className="relative hidden overflow-hidden lg:block" aria-hidden>
+        <motion.img
+          {...img('lake-mountains')}
+          sizes="55vw"
+          alt=""
+          initial={{ scale: 1.12 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 12, ease: 'easeOut' }}
+          className="absolute inset-0 size-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/10 to-transparent" />
+        <motion.figure
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4, duration: 0.6, ease: ease.out }}
+          className="absolute right-10 bottom-10 left-10 max-w-[440px] rounded-2xl bg-white/12 p-6 text-white backdrop-blur-md"
+        >
+          <blockquote className="font-serif text-[22px] leading-snug">
+            One plan, one map, one vote — and nobody scrolling back through the group chat.
+          </blockquote>
+          <figcaption className="mt-3 text-[13px] text-white/70">
+            Plan together, decide together.
+          </figcaption>
+        </motion.figure>
+      </aside>
     </main>
   );
 }

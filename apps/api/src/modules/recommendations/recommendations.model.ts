@@ -70,7 +70,8 @@ export function vibeMatch(placeVibes: RecommendationVibe[], wanted: Recommendati
 }
 
 export function score(season: number | null, comfortScore: number, match: number | null) {
-  const s = season === null ? 0.45 : clamp01((season - 0.75) / 0.8);
+  // Saturating curve: a hard clamp let every December peak place tie at 100.
+  const s = season === null ? 0.45 : clamp01(1 - Math.exp(-Math.max(0, season - 0.75) / 0.7));
   const raw =
     match === null ? 0.55 * s + 0.45 * comfortScore : 0.35 * s + 0.3 * comfortScore + 0.35 * match;
   return Math.round(raw * 100);
