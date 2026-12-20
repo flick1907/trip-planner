@@ -116,6 +116,8 @@ model Trip {
   decisions           Decision[]
   assistantMessages   AssistantMessage[]
   memberBudgets       MemberBudgetEstimate[]
+  expenses            Expense[]
+  settlements         Settlement[]
 
   @@index([status])
   @@map("trips")
@@ -139,6 +141,12 @@ model TripMember {
   pollsCreated       Poll[]
   decisionsMade      Decision[]
   budgetEstimate     MemberBudgetEstimate?
+  expensesPaid       Expense[]        @relation("expensePaidBy")
+  expensesCreated    Expense[]        @relation("expenseCreatedBy")
+  expenseShares      ExpenseShare[]
+  settlementsFrom    Settlement[]     @relation("settlementFrom")
+  settlementsTo      Settlement[]     @relation("settlementTo")
+  settlementsCreated Settlement[]     @relation("settlementCreatedBy")
 
   @@unique([tripId, userId])
   @@index([userId, status])
@@ -461,4 +469,100 @@ model MemberBudgetEstimate {
 
   @@unique([tripId, memberId])
   @@map("member_budget_estimates")
+}
+
+enum SplitMode {
+  equal
+  exact
+  percent
+  shares
+
+  @@map("split_mode")
+}
+
+enum ExpenseStatus {
+  active
+  voided
+
+  @@map("expense_status")
+}
+
+enum SettlementStatus {
+  pending
+  confirmed
+  rejected
+  cancelled
+
+  @@map("settlement_status")
+}
+
+enum ExpenseCategory {
+  accommodation
+  transport
+  activities
+  food
+  other
+
+  @@map("expense_category")
+}
+
+/// DATABASE_SCHEMA §Expense. Shares always sum to amount (service + deferred trigger).
+model Expense {
+  id                String           @id @db.Uuid
+  tripId            String           @map("trip_id") @db.Uuid
+  trip              Trip             @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  title             String           @db.VarChar(120)
+  amountMinor       BigInt           @map("amount_minor")
+  currency          String           @db.Char(3)
+  paidByMemberId    String           @map("paid_by_member_id") @db.Uuid
+  paidBy            TripMember       @relation("expensePaidBy", fields: [paidByMemberId], references: [id], onDelete: Restrict)
+  splitMode         SplitMode        @map("split_mode")
+  expenseDate       DateTime         @map("expense_date") @db.Date
+  category          ExpenseCategory?
+  notes             String?
+  status            ExpenseStatus    @default(active)
+  voidedAt          DateTime?        @map("voided_at") @db.Timestamptz
+  voidedBy          String?          @map("voided_by") @db.Uuid
+  createdByMemberId String           @map("created_by_member_id") @db.Uuid
+  createdBy         TripMember       @relation("expenseCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+  version           Int              @default(1)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  shares            ExpenseShare[]
+
+  @@index([tripId, expenseDate])
+  @@map("expenses")
+}
+
+model ExpenseShare {
+  id         String     @id @db.Uuid
+  expenseId  String     @map("expense_id") @db.Uuid
+  expense    Expense    @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  memberId   String     @map("member_id") @db.Uuid
+  member     TripMember @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  shareMinor BigInt     @map("share_minor")
+  weight     Int?
+
+  @@unique([expenseId, memberId])
+  @@map("expense_shares")
+}
+
+model Settlement {
+  id                String           @id @db.Uuid
+  tripId            String           @map("trip_id") @db.Uuid
+  trip              Trip             @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  fromMemberId      String           @map("from_member_id") @db.Uuid
+  from              TripMember       @relation("settlementFrom", fields: [fromMemberId], references: [id], onDelete: Restrict)
+  toMemberId        String           @map("to_member_id") @db.Uuid
+  to                TripMember       @relation("settlementTo", fields: [toMemberId], references: [id], onDelete: Restrict)
+  amountMinor       BigInt           @map("amount_minor")
+  currency          String           @db.Char(3)
+  status            SettlementStatus @default(pending)
+  createdByMemberId String           @map("created_by_member_id") @db.Uuid
+  createdBy         TripMember       @relation("settlementCreatedBy", fields: [createdByMemberId], references: [id], onDelete: Restrict)
+  confirmedAt       DateTime?        @map("confirmed_at") @db.Timestamptz
+  note              String?
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([tripId, status])
+  @@map("settlements")
 }

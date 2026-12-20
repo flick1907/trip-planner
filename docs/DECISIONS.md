@@ -57,3 +57,12 @@ No existing repository was found in the environment when these docs were authore
 8. **Poll creation permission**: any member vs admins only (default: any member).
 9. **Max trip length** (90 days assumed) and group size limit (assumed 25).
 10. **Account deletion/data export** scope.
+
+## D-032 — Phase 5 expenses: scope as shipped (2026-12-20)
+**Status:** Accepted (implemented).
+- Permission key `expense.manage` (admin, owner) covers the organiser column for void, recording a settlement for someone else, and confirm/reject (AUTH_AND_PERMISSIONS matrix unchanged).
+- Expenses are immutable apart from void: `PATCH` is deferred and users void and re-create instead, which keeps history simple and avoids OPEN Q5 (lock rule) for now.
+- Settlements cannot overpay: the amount must be ≤ min(debtor owes, creditor is owed), re-checked inside the SERIALIZABLE confirm. Only `confirmed` settlements affect balances. Cancel is deferred.
+- `GET /balances` adds `totals` and `currency` (calculated) for the Money page.
+- `GET /expenses` returns the newest 500 without a cursor (shortcut; add a cursor when trips exceed this).
+- Currency is the trip currency (OPEN Q3 kept as the single-currency assumption).

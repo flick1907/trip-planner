@@ -116,6 +116,8 @@ Manual pin sets `provider:"manual"` and `source:"user_provided"`.
 | POST | /trips/:tripId/settlements/:id/reject | receiver or A | |
 | GET | /trips/:tripId/settlements | M | history |
 
+**Implemented 2026-12-20 (D-032):** POST/GET expenses, void, balances, settlements create/list/confirm/reject. `GET /balances` also returns `totals {spentMinor, byCategory (incl. `uncategorised`), myShareMinor, myPaidMinor}` and `currency`. Deferred: `PATCH` expense (void and re-create instead), cursor and filters other than `?status=` on `GET /expenses` (returns the newest 500), settlement cancel. Overpaying settlements (above what the debtor owes or the creditor is owed) → 409.
+
 ## Notifications & audit
 `GET /notifications?cursor`, `POST /notifications/:id/read`, `POST /notifications/read-all`. `GET /trips/:tripId/audit` (A, cursor).
 

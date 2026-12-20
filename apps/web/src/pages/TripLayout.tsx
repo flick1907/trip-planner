@@ -15,6 +15,7 @@ const tabs = [
   { to: 'discover', label: 'Discover' },
   { to: 'decisions', label: 'Decisions' },
   { to: 'itinerary', label: 'Itinerary' },
+  { to: 'money', label: 'Money' },
   { to: 'members', label: 'Members' },
 ];
 

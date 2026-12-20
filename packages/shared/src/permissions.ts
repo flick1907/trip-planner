@@ -20,6 +20,8 @@ export const PERMISSIONS = {
   'itinerary.editRestricted': ['admin', 'owner'],
   /** Close/cancel any poll and record decisions (creators may close/cancel their own). */
   'poll.manage': ['admin', 'owner'],
+  /** Void any expense, record a settlement for someone else, confirm/reject on a receiver's behalf. */
+  'expense.manage': ['admin', 'owner'],
 } as const satisfies Record<string, readonly MemberRole[]>;
 
 /** AUTH_AND_PERMISSIONS §Itinerary: policy `members` → any member; `admins` → organisers, members only propose. */

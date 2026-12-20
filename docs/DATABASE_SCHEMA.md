@@ -68,6 +68,8 @@ Travel legs are **not stored**; they are computed/cached in `RouteCache`.
 ### Poll
 `id`, `trip_id`, `type enum(destination,accommodation,activity,restaurant,other)`, `title`, `description?`, `deadline timestamptz?`, `results_visibility enum(live,after_close)`, `anonymous bool`, `status enum(open,closed,cancelled)`, `closed_at?`, `created_by_member_id`. Index (trip_id,status).
 
+Expense / ExpenseShare / Settlement implemented 2026-12-20 (tables `expenses`, `expense_shares`, `settlements`; D-032). `weight` is `int?` (basis points for percent, integer weight for shares, null otherwise). The share-sum invariant is enforced by the deferred constraint trigger `expense_shares_sum` (SQLSTATE 23514) as well as in the service.
+
 ### PollOption
 `id`, `poll_id`, `label`, `destination_id FK?`, `position int`. UNIQUE(poll_id,position). Option count 2–20 enforced in service.
 

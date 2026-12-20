@@ -38,6 +38,7 @@ Middleware `tripContext(tripId)`: finds `TripMember(trip,user,status=active)`; a
 | Edit/void expense | own created | ✓ | ✓ |
 | Record settlement | from-self | ✓ | ✓ |
 | Confirm settlement | receiver | ✓ | ✓ |
+| *(implementation key for the organiser column of the four expense rows above: `expense.manage`, D-032)* | | | |
 | View audit log | | ✓ | ✓ |
 
 ## Rules
