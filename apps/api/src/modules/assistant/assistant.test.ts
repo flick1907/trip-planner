@@ -2,8 +2,7 @@ import request from 'supertest';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../app.js';
 import { config } from '../../lib/config.js';
-import { AppError } from '../../lib/errors.js';
-import { geminiBudget, geminiTransport } from '../../lib/gemini.js';
+import { GeminiHttpError, geminiBudget, geminiRetry, geminiTransport } from '../../lib/gemini.js';
 import { hasDb, resetDb } from '../../test/db.js';
 import { makeGroup, makeUser, type TestUser } from '../../test/factories.js';
 
@@ -29,6 +28,7 @@ describe.skipIf(!hasDb)('AI assistant (Postgres, Gemini stubbed)', () => {
   beforeEach(async () => {
     g = await makeGroup(app, users);
     geminiBudget.reset();
+    geminiRetry.delayMs = 0;
     Object.assign(config, { GEMINI_API_KEY: 'test-key' });
   });
   const saved = { key: config.GEMINI_API_KEY, rpm: config.GEMINI_RPM };
@@ -72,9 +72,7 @@ describe.skipIf(!hasDb)('AI assistant (Postgres, Gemini stubbed)', () => {
   });
 
   it('refunds the credit when Gemini fails, and is private per user', async () => {
-    vi.spyOn(geminiTransport, 'post').mockRejectedValueOnce(
-      new AppError('PROVIDER_UNAVAILABLE', 'down'),
-    );
+    vi.spyOn(geminiTransport, 'post').mockRejectedValue(new GeminiHttpError(503));
     expect((await send(users.owner)).status).toBe(503);
     const t = await request(app).get(url()).set(users.owner.auth);
     expect(t.body.data).toMatchObject({ messages: [], credits: { used: 0 } });
@@ -89,5 +87,22 @@ describe.skipIf(!hasDb)('AI assistant (Postgres, Gemini stubbed)', () => {
     expect((await send(users.member)).status).toBe(201);
     expect((await send(users.member)).status).toBe(429);
     expect(post).toHaveBeenCalledTimes(1);
+  });
+  it('rides out a Google overload: retries, then falls back to the next model', async () => {
+    const post = vi
+      .spyOn(geminiTransport, 'post')
+      .mockRejectedValueOnce(new GeminiHttpError(503))
+      .mockResolvedValueOnce(reply({ reply: 'ok after retry', suggestions: [] }));
+    expect((await send(users.member)).status).toBe(201);
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1]![0]).toBe(config.GEMINI_MODEL);
+
+    post.mockReset();
+    post
+      .mockRejectedValueOnce(new GeminiHttpError(429)) // main model's free quota used up
+      .mockResolvedValueOnce(reply({ reply: 'ok from fallback', suggestions: [] }));
+    const r = await send(users.member);
+    expect(r.status).toBe(201);
+    expect(post.mock.calls[1]![0]).not.toBe(config.GEMINI_MODEL);
   });
 });

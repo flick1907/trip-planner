@@ -16,6 +16,8 @@ const envSchema = z.object({
   /** Optional (D-028): without it, AI chat/summaries answer 503 and everything else still works. */
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+  /** Tried in order when the main model is overloaded, rate-limited or unavailable (comma-separated). */
+  GEMINI_FALLBACK_MODELS: z.string().default('gemini-flash-lite-latest,gemini-2.5-flash-lite'),
   /** Server-wide budget protecting the free tier: requests per minute / per day. */
   GEMINI_RPM: z.coerce.number().int().positive().default(8),
   GEMINI_RPD: z.coerce.number().int().positive().default(400),
