@@ -14,3 +14,4 @@ export * from './assistant.js';
 export * from './recommendations.js';
 export * from './plan.js';
 export * from './expenses.js';
+export * from './finalItinerary.js';

@@ -18,7 +18,7 @@ export function AppShell() {
   const name = state.status === 'authed' ? state.user.displayName : '';
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 border-b border-border bg-bg/95">
+      <header className="sticky top-0 z-30 print:hidden border-b border-border bg-bg/95">
         <nav className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4">
           <Link
             to="/trips"

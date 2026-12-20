@@ -124,6 +124,8 @@ Manual pin sets `provider:"manual"` and `source:"user_provided"`.
 ## Final itinerary
 `GET /trips/:tripId/final-itinerary` (M) → composed document: `{trip, days:[{date,dayNumber,items[{…,status}],accommodation[],legs[]}], totals:{estimatedMinor, provenance:"calculated"}, warnings[]}` using only `planned/confirmed` data; `proposed` items excluded (listed under `warnings`). `?format=html|json`; print/PDF is client print in MVP, server PDF is post-MVP [OPEN].
 
+**Implemented 2026-12-20 (D-033):** JSON only (no `?format=html`, the web page prints). Response: `{trip, days:[{date,dayNumber,notes,items (planned only),accommodation (confirmed stays covering that night),legs:[] }], accommodation, decisions:[{pollId,title,choice,rationale,decidedAt,provenance:"confirmed"}], totals:{estimatedMinor,currency,provenance:"calculated"}, warnings:[{kind:"proposed_item"|"no_time"|"no_stay"|"undated_stay",…}], generatedAt}`. Estimated total = confirmed stays plus planned items in the budget (an item linked to a confirmed stay is not counted twice). `legs` stays empty until Phase 6b routing.
+
 ## Example: create expense
 ```http
 POST /api/v1/trips/9b1e…/expenses

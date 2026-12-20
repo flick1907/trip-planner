@@ -177,3 +177,22 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* Final itinerary print (Phase 8a): A4, document only, motion frozen visible. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  body {
+    background: #fff;
+  }
+  .rv-print * {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .rv-print section,
+  .rv-print li {
+    break-inside: avoid;
+  }
+}

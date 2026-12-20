@@ -16,6 +16,7 @@ const tabs = [
   { to: 'decisions', label: 'Decisions' },
   { to: 'itinerary', label: 'Itinerary' },
   { to: 'money', label: 'Money' },
+  { to: 'final', label: 'Final plan' },
   { to: 'members', label: 'Members' },
 ];
 
@@ -40,7 +41,7 @@ export function TripLayout() {
   return (
     <div>
       <header
-        className="rv-grain relative mb-6 overflow-hidden rounded-3xl px-5 pt-7 text-white shadow-card md:px-8"
+        className="rv-grain relative mb-6 overflow-hidden print:hidden rounded-3xl px-5 pt-7 text-white shadow-card md:px-8"
         style={{ background: `linear-gradient(135deg, ${a} 0%, ${b} 130%)` }}
       >
         <motion.div
@@ -112,7 +113,7 @@ export function TripLayout() {
       >
         <Outlet context={data} />
       </motion.div>
-      {!pathname.endsWith('/itinerary') && <AskAiDock tripId={tripId} />}
+      {!/\/(itinerary|final)$/.test(pathname) && <AskAiDock tripId={tripId} />}
     </div>
   );
 }

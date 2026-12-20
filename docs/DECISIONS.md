@@ -66,3 +66,12 @@ No existing repository was found in the environment when these docs were authore
 - `GET /balances` adds `totals` and `currency` (calculated) for the Money page.
 - `GET /expenses` returns the newest 500 without a cursor (shortcut; add a cursor when trips exceed this).
 - Currency is the trip currency (OPEN Q3 kept as the single-currency assumption).
+
+## D-033 — Phase 8a final itinerary: scope as shipped (2026-12-20)
+**Status:** Accepted (implemented).
+- `GET /trips/:tripId/final-itinerary` is composed in the API from the itinerary, confirmed destinations and polls. Nothing is stored.
+- Planned items appear in day sections. Proposed items appear only as `proposed_item` warnings, which the page shows as the "Proposed (not confirmed)" appendix.
+- Accommodation = confirmed destinations with category `accommodation`; a stay covers the nights from `startDate` until the night before `endDate`. Warnings: untimed planned items, nights without a stay (except the last day), stays without dates.
+- Group decisions from polls are included as `decisions` (provenance `confirmed`), so the shared plan records what was agreed.
+- JSON only; print/PDF is the browser's print with an A4 stylesheet. `legs` stays empty until Phase 6b.
+- Shortcut: reads the first 100 confirmed destinations.
