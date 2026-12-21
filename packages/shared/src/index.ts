@@ -16,3 +16,4 @@ export * from './plan.js';
 export * from './expenses.js';
 export * from './finalItinerary.js';
 export * from './legs.js';
+export * from './realtime.js';

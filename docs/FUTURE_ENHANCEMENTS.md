@@ -11,6 +11,6 @@ Each item needs a DECISIONS.md entry before work starts.
 7. Attachments (tickets, bookings) with signed URLs.
 8. Multi-choice and ranked-choice polls.
 9. Booking-link storage (links only; no booking engine).
-10. Presence indicators and comments on items.
+10. Presence indicators and comments on items. (Presence done in D-035; comments still open.)
 11. Native/PWA offline itinerary.
 12. Real payment rails (e.g., UPI/Stripe) — requires compliance review.

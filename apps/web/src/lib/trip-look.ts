@@ -11,6 +11,9 @@ const tones = [
 export const tone = (id: string) =>
   tones[[...id].reduce((h, c) => h + c.charCodeAt(0), 0) % tones.length]!;
 
+/** One colour per member, by position in the member list, so a person looks the same on every screen. */
+export const PEOPLE = ['#d1495b', '#00798c', '#e09f3e', '#6a4c93', '#30638e', '#7d8f3c', '#c2588f'];
+
 export function countdown(start: string, end: string) {
   const today = planningToday();
   if (today > end) return { big: 'Done', small: 'trip ended' };

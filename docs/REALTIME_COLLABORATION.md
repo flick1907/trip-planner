@@ -1,5 +1,7 @@
 # Real-Time Collaboration (Phase 7)
 
+> **Implemented (2026-12-21, D-035)** with one coarse event, `trip.changed {area}`, in place of the per-entity table below, plus `presence`. Client→server: `trip:join`, `presence:view`, `trip:leave`. Server→client: `trip.changed`, `presence`, `trip:evicted`. Contract: `packages/shared/src/realtime.ts`.
+
 **Principle:** REST is the only write path. Sockets are a one-way fan-out of "something changed" so clients refetch or patch their TanStack Query cache. No OT/CRDT: expected scale is ≤ ~10 concurrent editors per trip, edits are discrete records, and optimistic locking is sufficient.
 
 ## Transport

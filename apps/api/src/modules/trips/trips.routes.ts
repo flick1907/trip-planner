@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
+import { broadcastWrites } from '../../middleware/broadcastWrites.js';
 import { tripContext } from '../../middleware/tripContext.js';
 import { validateBody } from '../../middleware/validate.js';
 import { validateQuery } from '../../middleware/validateQuery.js';
@@ -21,7 +22,7 @@ tripsRouter.get('/', validateQuery(listTripsQuerySchema), c.list);
 
 // Everything under /:tripId requires an active membership (404 otherwise).
 const trip = Router({ mergeParams: true });
-trip.use(tripContext);
+trip.use(tripContext, broadcastWrites);
 trip.get('/', c.get);
 trip.patch('/', validateBody(updateTripSchema), c.update);
 trip.post('/archive', c.archive);

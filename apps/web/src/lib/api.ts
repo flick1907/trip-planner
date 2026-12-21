@@ -3,6 +3,7 @@ import type { ErrorEnvelope, ErrorCode } from '@rendezvous/shared';
 const BASE = '/api/v1';
 let accessToken: string | null = null;
 export const setAccessToken = (t: string | null) => void (accessToken = t);
+export const getAccessToken = () => accessToken;
 
 export class ApiError extends Error {
   constructor(

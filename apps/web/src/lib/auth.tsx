@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, refreshAccessToken, setAccessToken } from './api';
+import { disconnectLive } from './live';
 
 type State = { status: 'loading' } | { status: 'anon' } | { status: 'authed'; user: User };
 type AuthCtx = {
@@ -52,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout: async () => {
         await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
         setAccessToken(null);
+        disconnectLive(); // the socket was authenticated as this user
         queryClient.clear(); // next user must never see cached trips
         setState({ status: 'anon' });
       },

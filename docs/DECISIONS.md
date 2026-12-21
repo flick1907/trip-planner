@@ -84,3 +84,14 @@ No existing repository was found in the environment when these docs were authore
 - Router down → legs have null distance/time and the map draws dashed straight lines (MAPS doc rule: never invent durations).
 - Trip "Map" tab: "Day routes" (numbered stops, road lines, animated flow, per-leg times, late-arrival warnings) and "Group ideas" (every non-rejected destination coloured by the member who suggested it, plus the widest straight-line spread). The spread is client-side display only.
 - Deferred: walking mode, a persisted RouteCache table, marker clustering.
+
+## D-035 — Phase 7 live co-planning: coarse change events + presence (2026-12-21)
+**Status:** Accepted (implemented).
+- Socket.IO (already approved in D-018) at path `/api/socket.io`, same origin as the REST API. Handshake: access token in `auth.token`, otherwise refused with `unauthorized`. `trip:join {tripId, view?}` checks active membership server-side every time. A socket follows one trip at a time.
+- **One event type instead of the per-entity table:** `trip.changed {id, tripId, area, actorMemberId, occurredAt}`, where `area` ∈ `trip | members | destinations | itinerary | polls | money | budget`. Clients refetch that trip's queries. The doc's rule that "the fallback is always a refetch" makes per-entity payloads unnecessary until we patch the cache in place. Payloads carry no entity data, so nothing leaks that REST would hide.
+- Emission is a route middleware (`broadcastWrites`) on the trip router. It sends only after a successful non-GET response, so always after commit, and a failed emit never fails the request. The AI assistant chat is private and never broadcast. Invitation accept emits `members` from its controller.
+- Votes are sent with `actorMemberId: null`, so anonymous polls stay anonymous.
+- Removed or departed members are evicted from the room on the next `members` change (`trip:evicted`).
+- **Presence (FUTURE_ENHANCEMENTS #10, the "who's viewing" part):** `presence {tripId, members:[{memberId, view}]}` lists who has the trip open and on which tab. It is derived from connected sockets and never stored.
+- UI: a "Live" pill and avatars of who's here in the trip header; bottom-left toasts ("Priya edited the itinerary · See it"); queries refetch automatically. On reconnect the client re-joins and refetches.
+- Deferred: comments on items, typing indicators, `lastEventId` replay, the Redis adapter (only needed with more than one API instance; eviction walks local sockets).

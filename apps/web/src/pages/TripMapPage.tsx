@@ -27,11 +27,11 @@ import { useItinerary, useItineraryLegs } from '@/features/itinerary/api';
 import { MapView, type MapLine, type MapMarker } from '@/features/map/MapView';
 import { useMembers } from '@/features/trips/api';
 import { formatDate } from '@/lib/format';
+import { PEOPLE } from '@/lib/trip-look';
 import { cn } from '@/lib/utils';
 
 // MapLibre paint needs literal colours (not CSS variables).
 const DAY = ['#5f7d6b', '#c98b5e', '#4b6a88', '#9b6b9e', '#b5563f', '#3f8f8a'];
-const PEOPLE = ['#d1495b', '#00798c', '#e09f3e', '#6a4c93', '#30638e', '#7d8f3c', '#c2588f'];
 const dayHex = (n: number) => DAY[(n - 1) % DAY.length]!;
 
 const km = (m: number) => {

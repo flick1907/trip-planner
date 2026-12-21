@@ -3,7 +3,9 @@ import { motion } from 'motion/react';
 import { NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { ErrorState, Loading } from '@/components/ui/states';
 import { AskAiDock } from '@/features/assistant/AskAiDock';
-import { useTrip } from '@/features/trips/api';
+import { LiveFeed, LivePresence } from '@/features/live/Live';
+import { useTripLive } from '@/features/live/useTripLive';
+import { useMembers, useTrip } from '@/features/trips/api';
 import { ApiError } from '@/lib/api';
 import { formatRange } from '@/lib/format';
 import { countdown, tone } from '@/lib/trip-look';
@@ -25,6 +27,9 @@ export function TripLayout() {
   const { tripId = '' } = useParams();
   const { data, isPending, error, refetch } = useTrip(tripId);
   const { pathname } = useLocation();
+  const view = pathname.split('/').pop() ?? '';
+  const live = useTripLive(tripId, view);
+  const members = useMembers(tripId).data ?? [];
   if (isPending) return <Loading />;
   if (error)
     return error instanceof ApiError && error.status === 404 ? (
@@ -69,6 +74,14 @@ export function TripLayout() {
               </span>
               <span>{trip.currency}</span>
             </p>
+            <div className="mt-3">
+              <LivePresence
+                status={live.status}
+                presence={live.presence}
+                me={live.me}
+                members={members}
+              />
+            </div>
           </div>
           <p className="text-right">
             <span className="block font-serif text-[40px] leading-none tabular-nums">{c.big}</span>
@@ -115,6 +128,7 @@ export function TripLayout() {
         <Outlet context={data} />
       </motion.div>
       {!/\/(itinerary|final)$/.test(pathname) && <AskAiDock tripId={tripId} />}
+      <LiveFeed activity={live.activity} members={members} current={view} dismiss={live.dismiss} />
     </div>
   );
 }

@@ -10,6 +10,6 @@ export default defineConfig({
   // Same-origin /api in dev so the refresh cookie (Path=/api/v1/auth) is sent.
   // maplibre-gl v6 loads its worker via a relative URL that Vite's prebundling breaks.
   optimizeDeps: { exclude: ['maplibre-gl'] },
-  server: { proxy: { '/api': 'http://localhost:4000' } },
+  server: { proxy: { '/api': { target: 'http://localhost:4000', ws: true } } },
   test: { environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
 });
