@@ -49,5 +49,6 @@ Email provider (invitations, reset; e.g., Resend/Postmark — OPEN), object stor
 | Need | Provider | Notes |
 |---|---|---|
 | Route plan distances | OSRM `/table` (`OSRM_URL`) | Default = public demo for development only; set a self-hosted OSRM or another provider for production. Straight-line fallback is labelled. Cached 30 days. |
+| Itinerary legs + route lines | OSRM `/route` (`OSRM_URL`), one call per day | Per-leg distance/time + simplified road geometry, cached 30 days per stop set (in-memory/file cache; RouteCache table deferred). Router down → dashed straight lines, no times. Driving only. **No live traffic**: typical times; a traffic-aware provider (e.g. TomTom/Google, key needed) is a later option. |
 | Offbeat spots | Wikipedia geosearch + pageviews | One call per location, cached 7 days. |
 | Train/flight fares | — | Not connected (no free official API). Candidates needing keys: RailRadar (trains), SerpApi Google Flights. |

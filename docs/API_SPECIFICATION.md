@@ -68,7 +68,7 @@ Manual pin sets `provider:"manual"` and `source:"user_provided"`.
 | PATCH | /trips/:tripId/itinerary/items/:itemId | M* | `{…fields, version}` → `VERSION_CONFLICT` if stale |
 | POST | /trips/:tripId/itinerary/items/:itemId/move | M* | `{toDate, afterItemId?, beforeItemId?, version}` (reorder + day change; one endpoint) |
 | DELETE | /trips/:tripId/itinerary/items/:itemId | M* | soft delete; `?version=` |
-| GET *(not yet implemented — routing vendor open)* | /trips/:tripId/itinerary/legs?date= | M | route legs between consecutive items with provider data; `{legs:[{fromItemId,toItemId,distanceM,durationS,mode,source:"external_api"|null}]}` |
+| GET | /trips/:tripId/itinerary/legs?date= | M | Implemented (D-034). `date` optional (omit = every day). `{days:[{date,dayNumber,stopIds,legs:[{fromItemId,toItemId,distanceM,durationS,mode:"driving",status:"ok"\|"no_route"\|"unavailable",source:"external_api"\|null}],geometry:[[lng,lat]]\|null,totals\|null,feasibility:{level:"ok"\|"tight"\|"overloaded"\|"unknown",activityMin,travelMin,untimedItems,conflicts:[{fromItemId,toItemId,lateByMin}],provenance:"calculated"}}],provider:"osrm"\|null,liveTraffic:false}`. Distances/times are null (never estimated) when the router is down. |
 *Policy `itineraryEditPolicy`: `members` → M, `admins` → A; members then create items with `status:"proposed"` and may edit/move/delete only their own proposals; only editors set `status:"planned"`. Times are `HH:MM` 24h; dates outside the trip → 400; anchors not on the target day → 400.
 
 ## Polls

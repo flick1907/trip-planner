@@ -1,6 +1,7 @@
 import type {
   CreateItineraryItemInput,
   Itinerary,
+  ItineraryLegs,
   ItineraryItem,
   MoveItineraryItemInput,
   UpdateItineraryItemInput,
@@ -92,3 +93,10 @@ export const useMoveItem = (tripId: string) =>
       };
     },
   );
+
+/** Road legs + day feasibility (D-034). Shares the itinerary key prefix so item edits refresh it. */
+export const useItineraryLegs = (tripId: string) =>
+  useQuery({
+    queryKey: [...key(tripId), 'legs'],
+    queryFn: () => api<ItineraryLegs>(`/trips/${tripId}/itinerary/legs`),
+  });

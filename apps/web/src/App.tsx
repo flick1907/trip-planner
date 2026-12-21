@@ -9,6 +9,7 @@ import { ItineraryPage } from './pages/ItineraryPage';
 import { JoinPage } from './pages/JoinPage';
 import { Landing } from './pages/Landing';
 import { MoneyPage } from './pages/MoneyPage';
+import { TripMapPage } from './pages/TripMapPage';
 import { FinalItineraryPage } from './pages/FinalItineraryPage';
 import { MembersPage } from './pages/MembersPage';
 import { GuestOnly, ProtectedRoute } from './pages/ProtectedRoute';
@@ -36,6 +37,7 @@ export function App() {
             <Route path="decisions" element={<DecisionsPage />} />
             <Route path="itinerary" element={<ItineraryPage />} />
             <Route path="discover" element={<DiscoverPage />} />
+            <Route path="map" element={<TripMapPage />} />
             <Route path="money" element={<MoneyPage />} />
             <Route path="final" element={<FinalItineraryPage />} />
             <Route path="members" element={<MembersPage />} />

@@ -75,3 +75,12 @@ No existing repository was found in the environment when these docs were authore
 - Group decisions from polls are included as `decisions` (provenance `confirmed`), so the shared plan records what was agreed.
 - JSON only; print/PDF is the browser's print with an A4 stylesheet. `legs` stays empty until Phase 6b.
 - Shortcut: reads the first 100 confirmed destinations.
+
+## D-034 — Phase 6 interactive map: routing and day feasibility (2026-12-21)
+**Status:** Accepted (implemented).
+- `GET /itinerary/legs` routes consecutive items that have a place, per day, with one OSRM `/route` call (driving), cached 30 days. Items without a place are listed but skipped in routing.
+- No live traffic. Durations are typical road times and the UI says so. A traffic-aware router needs a paid/keyed provider and is deferred.
+- Day feasibility (calculated, shared constants): a 14 h waking window (08:00–22:00). Activity time = end − start, else duration; untimed items are counted and reported. `overloaded` if activity + driving > 14 h or the drive makes you late for the next timed stop (`conflicts`); `tight` above 10 h; `unknown` when legs can't be routed.
+- Router down → legs have null distance/time and the map draws dashed straight lines (MAPS doc rule: never invent durations).
+- Trip "Map" tab: "Day routes" (numbered stops, road lines, animated flow, per-leg times, late-arrival warnings) and "Group ideas" (every non-rejected destination coloured by the member who suggested it, plus the widest straight-line spread). The spread is client-side display only.
+- Deferred: walking mode, a persisted RouteCache table, marker clustering.

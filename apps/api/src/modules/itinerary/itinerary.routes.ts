@@ -1,6 +1,7 @@
 import {
   createItineraryItemSchema,
   deleteItineraryItemQuerySchema,
+  itineraryLegsQuerySchema,
   itineraryDateParamSchema,
   moveItineraryItemSchema,
   updateItineraryItemSchema,
@@ -11,6 +12,7 @@ import { uuidParam, validateBody } from '../../middleware/validate.js';
 import { validateQuery } from '../../middleware/validateQuery.js';
 import { AppError } from '../../lib/errors.js';
 import { itineraryService as svc } from './itinerary.service.js';
+import { legsService } from './legs.service.js';
 
 /** Mounted under /trips/:tripId after authenticate + tripContext. API_SPECIFICATION §Itinerary. */
 export const itineraryRouter = Router({ mergeParams: true });
@@ -27,6 +29,14 @@ const id = (req: Request) => String(req.params.itemId);
 itineraryRouter.get(
   '/itinerary',
   async (req: Request, res: Response) => void res.json({ data: await svc.get(tripActor(req)) }),
+);
+itineraryRouter.get(
+  '/itinerary/legs',
+  validateQuery(itineraryLegsQuerySchema),
+  async (req: Request, res: Response) =>
+    void res.json({
+      data: await legsService.get(tripActor(req), (res.locals.query as { date?: string }).date),
+    }),
 );
 itineraryRouter.post(
   '/itinerary/days/:date/items',

@@ -15,3 +15,4 @@ export * from './recommendations.js';
 export * from './plan.js';
 export * from './expenses.js';
 export * from './finalItinerary.js';
+export * from './legs.js';
